@@ -1,19 +1,22 @@
 import { attendanceEligibility } from './attendance-state.js?v=20261103-flow1';
-import { mountAttendanceMap } from './attendance-map.js?v=20261103-flow1';
-import { monthRange, moveMonth, attendanceCalendar } from './attendance-calendar.js?v=20261103';
+import { mountAttendanceMap } from './attendance-map.js?v=20261103-native2';
+import { monthRange, moveMonth, attendanceCalendar } from './attendance-calendar.js?v=20261214-wfh';
 import { decisionHistory } from './request-history.js?v=20261103';
-import { dashboardSummary } from './dashboard.js?v=20261103-presensi';
-import { escapeHtml as e, todayWib, timeWib, dateLabel, datetimeLabel, shiftDay, distanceMeters, dailyStatuses, OFFICE_LOCATION } from './domain.js?v=20261029-gps170-r1';
+import { dashboardSummary } from './dashboard.js?v=20261214-wfh';
+import { escapeHtml as e, todayWib, timeWib, dateLabel, datetimeLabel, shiftDay, distanceMeters, dailyStatuses, OFFICE_LOCATION } from './domain.js?v=20261214-wfh';
 import { collectLocation, validateAttendancePoint } from './location.js?v=20261029-gps170-r1';
 
 const $ = selector => document.querySelector(selector);
 const state = { user: null, tab: 'home', authMode: 'login', csrf: $('meta[name="csrf-token"]').content, filters: {}, pages: {}, epoch: 0, busy: false, session: 0 };
 const PAGE_SIZE = 25;
+const REQUEST_PAGE_SIZE = 4;
 const navIcons = {"home":"M3 10 12 3l9 7v11h-6v-7H9v7H3Z","attendance":"M8 3H5v18h14V3h-3M9 3h6v4H9ZM8 13l3 3 5-5","history":"M3 12a9 9 0 1 0 3-7M3 3v6h6M12 7v5l3 2","requests":"M14 3H5v18h14V8ZM14 3v5h5M8 12h8M8 16h5","files":"M8 12l6-6a3 3 0 0 1 4 4l-8 8a4 4 0 0 1-6-6l8-8","holidays":"M3 6h18v15H3ZM7 3v6M17 3v6M3 11h18M8 15h2M14 15h2","profile":"M5 21v-2a7 7 0 0 1 14 0v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8","users":"M3 21v-2a6 6 0 0 1 12 0v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M17 4a4 4 0 0 1 0 8M18 15a5 5 0 0 1 3 5","report":"M4 3h16v18H4ZM8 17v-4M12 17V7M16 17v-7"};
 Object.assign(navIcons, { theme:'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8', edit:'m4 16-1 5 5-1L20 8l-4-4ZM13 7l4 4', lock:'M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3', logout:'M10 4H5v16h5M14 8l4 4-4 4M8 12h10' });
+Object.assign(navIcons, { enter:'M14 3h6v18h-6M3 12h12M10 7l5 5-5 5', exit:'M10 3H4v18h6M9 12h12M16 7l5 5-5 5', clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l4 2', fit:'M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8', target:'M12 2v4M12 18v4M2 12h4M18 12h4M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8', refresh:'M20 7v5h-5M4 17v-5h5M5.5 9a7 7 0 0 1 12-2L20 12M4 12l2.5 5a7 7 0 0 0 12-2' });
+function setGreeting() { if (!state.user) return; $('#greeting').innerHTML = state.user.role === 'admin' ? `Halo, ${e(state.user.nama_lengkap)}` : `Halo, <strong>${e(state.user.nama_lengkap)}</strong> <span aria-hidden="true">👋</span>`; }
 function navIcon(key) { return '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="'+(navIcons[key] || navIcons.home)+'"/></svg>'; }
 const localTest = document.body.dataset.localTest === 'true';
-const kinds = { izin: 'Izin / sakit', susulan: 'Presensi susulan', pembatalan: 'Pembatalan pulang' };
+const kinds = { izin: 'Izin / sakit', susulan: 'Presensi susulan', pembatalan: 'Pembatalan pulang', wfh: 'WFH' };
 const spinner = '<div class="loading-panel"><span class="spinner"></span>Memuat data terbaru…</div>';
 let modalCleanup = () => {};
 let googleEpoch = 0;
@@ -34,7 +37,7 @@ function setNotificationCount(value) {
     $('#header-notification-dot').hidden = unread === 0;
     $('#header-notification').setAttribute('aria-label', unread ? `Notifikasi, ${unread} belum dibaca` : 'Notifikasi');
 }
-function synced() { $('#sync-status').textContent = `Diperbarui ${timeWib(new Date())} WIB · ${localTest ? 'Data uji lokal terpisah' : 'Data yang sama dengan aplikasi Android'}`; }
+function synced() { $('#sync-status').textContent = `Diperbarui ${timeWib(new Date())} WIB`; }
 async function api(method, path, { query, body, bytes, mime, binary = false } = {}) {
     const url = new URL(`/presensi/api/${path}`, location.origin);
     for (const [key, value] of Object.entries(query ?? {})) if (value !== '' && value != null) url.searchParams.set(key, value);
@@ -78,11 +81,11 @@ async function all(path, key, query = {}) {
 function showAuth(mode = 'login') {
     state.user = null; state.session++; state.epoch++;
     state.filters = {}; state.pages = {}; state.selectedRequest = null; seenNotifications.clear(); closeNotifications(); clearProofs();
-    delete state.locationPoint; delete state.historyCalendar; delete state.historyRecords; delete state.attendancePane;
+    delete state.locationPoint; delete state.historyCalendar; delete state.historyRecords; delete state.requestRows; delete state.attendancePane; delete state.reportWorkbook;
     $('#workspace').hidden = true; $('#auth').hidden = false; $('#loading').hidden = true;
     $('#account-menu').open = false; $('#account-menu').hidden = true; $('#header-actions').hidden = true; $('#header-label').hidden = false; setNotificationCount(0);
     document.body.classList.add('auth-screen');
-    document.body.classList.remove('participant-dashboard', 'reference-flow');
+    document.body.classList.remove('participant-dashboard', 'reference-flow', 'admin-dashboard');
     delete document.body.dataset.view;
     destroyAttendanceView();
     $('#content').replaceChildren();
@@ -121,15 +124,16 @@ function showWorkspace(user) {
     $('#header-label').hidden = true; $('#header-actions').hidden = false; $('#account-menu').hidden = false; $('#account-menu').open = false;
     document.body.classList.remove('auth-screen');
     document.body.classList.toggle('participant-dashboard', user.role !== 'admin');
-    document.body.classList.toggle('reference-flow', user.role !== 'admin');
-    $('#greeting').textContent = `Halo, ${user.nama_lengkap}`;
+    document.body.classList.add('reference-flow');
+    document.body.classList.toggle('admin-dashboard', user.role === 'admin');
+    setGreeting();
     $('#role-tag').textContent = user.role;
     $('#account-name').textContent = user.nama_lengkap;
     $('#workspace-subtitle').textContent = user.role === 'admin' ? 'Pantau kehadiran dan kelola pengajuan peserta magang.' : 'Siap untuk mulai berkarya hari ini?';
     const tabs = user.role === 'admin'
         ? [['home', 'Ringkasan'], ['requests', 'Persetujuan'], ['report', 'Rekap presensi'], ['users', 'Peserta'], ['holidays', 'Hari libur'], ['profile', 'Profil']]
         : [['home', 'Beranda'], ['attendance', 'Presensi'], ['history', 'Riwayat'], ['profile', 'Profil']];
-    $('#tabs').innerHTML = tabs.map(([tab, title]) => `<button type="button" data-tab="${tab}">${navIcon(tab)}<span>${title}</span></button>`).join('');
+    $('#tabs').innerHTML = tabs.map(([tab, title]) => `<button type="button" data-tab="${tab}">${user.role !== 'admin' && tab === 'attendance' ? fingerprintIcon() : navIcon(tab)}<span>${title}</span></button>`).join('');
     const rendered = renderTab();
     pollNotifications().catch(() => {});
     return rendered;
@@ -207,8 +211,8 @@ function empty(message = 'Belum ada data untuk ditampilkan.') { return `<div cla
 function table(headers, rows) { return rows.length ? `<div class="table-wrap"><table><thead><tr>${headers.map(h => `<th scope="col">${e(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : empty(); }
 function stat(label, value, note = '') { return `<div class="stat"><small>${e(label)}</small><strong>${e(value)}</strong><span>${e(note)}</span></div>`; }
 function filterFor(key, defaults = {}) { return state.filters[key] ??= { ...defaults }; }
-function offset(key) { return (state.pages[key] ?? 0) * PAGE_SIZE; }
-function pager(key, count) { const page = state.pages[key] ?? 0; return `<div class="pager"><span>Halaman ${page + 1} · ${count} catatan</span><div><button class="button subtle" data-page="${key}" data-direction="-1" ${page === 0 ? 'disabled' : ''}>Sebelumnya</button><button class="button subtle" data-page="${key}" data-direction="1" ${count < PAGE_SIZE ? 'disabled' : ''}>Berikutnya</button></div></div>`; }
+function offset(key) { return (state.pages[key] ?? 0) * (key === 'requests' ? REQUEST_PAGE_SIZE : PAGE_SIZE); }
+function pager(key, count) { const page = state.pages[key] ?? 0; return `<div class="pager"><span>Halaman ${page + 1} · ${count} catatan</span><div><button class="button subtle" data-page="${key}" data-direction="-1" ${page === 0 ? 'disabled' : ''}>Sebelumnya</button><button class="button subtle" data-page="${key}" data-direction="1" ${count < (key === 'requests' ? REQUEST_PAGE_SIZE : PAGE_SIZE) ? 'disabled' : ''}>Berikutnya</button></div></div>`; }
 function rangeFilter(key, values, extra = '') { return `<form class="filters" data-filter="${key}"><label>Dari tanggal<input type="date" name="from" value="${e(values.from)}" required></label><label>Sampai tanggal<input type="date" name="to" value="${e(values.to)}" required></label>${extra}</form>`; }
 async function renderTab({ silent = false } = {}) {
     if (!state.user) return;
@@ -216,7 +220,7 @@ async function renderTab({ silent = false } = {}) {
     destroyAttendanceView();
     document.body.dataset.view = state.tab;
     document.querySelectorAll('[data-tab]').forEach(button => { const active = button.dataset.tab === state.tab; button.classList.toggle('active', active); button.setAttribute('aria-current', active ? 'page' : 'false'); });
-    if (!silent) $('#content').innerHTML = spinner;
+    if (!silent) { $('#content').innerHTML = spinner; $('#content').scrollTop = 0; }
     try {
         const renderers = { home: state.user.role === 'admin' ? adminHome : participantHome, attendance: participantAttendance, history: attendanceHistory, requests: requestsPage, report: reportPage, users: usersPage, holidays: holidaysPage, notifications: notificationsPage, files: filesPage, profile: profilePage };
         const html = await renderers[state.tab]();
@@ -233,7 +237,7 @@ async function renderTab({ silent = false } = {}) {
         synced();
     } catch (error) {
         if (epoch !== state.epoch || !state.user) return;
-        if (!silent) $('#content').innerHTML = '<div class="card empty"><strong>Data belum dapat dimuat</strong>Periksa koneksi Anda, kemudian tekan Perbarui.</div>';
+        if (!silent) $('#content').innerHTML = '<div class="card empty"><strong>Data belum dapat dimuat</strong>Periksa koneksi Anda, kemudian coba lagi.<button type="button" class="button subtle" data-refresh-dashboard>Coba lagi</button></div>';
         notify(error.message, true);
         $('#sync-status').textContent = 'Pembaruan belum berhasil. Data terbaru akan tampil setelah layanan terhubung.';
     }
@@ -245,21 +249,22 @@ async function participantHome() {
     const summary = dashboardSummary(today); const row = summary.attendance;
     const fullDate = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${String(today.tanggal).slice(0,10)}T12:00:00+07:00`));
     const time = value => value ? timeWib(value) : '--:--';
-    return `<div class="android-home"><section class="mobile-status-card"><h2>STATUS HARI INI</h2><p class="mobile-date">${e(fullDate)}</p><div class="mobile-status-grid"><div class="mobile-status-item">${navIcon('attendance')}<strong>${e(time(row?.jam_masuk))}</strong><span>Masuk</span></div><div class="mobile-status-item">${navIcon('attendance')}<strong>${e(time(row?.jam_pulang))}</strong><span>Pulang</span></div><div class="mobile-status-item">${navIcon('history')}<strong class="work-time">${summary.hours}j ${summary.remainingMinutes}m</strong><span>Kerja</span></div></div></section>
+    return `<div class="android-home"><section class="mobile-status-card"><h2>STATUS HARI INI</h2><p class="mobile-date">${e(fullDate)}</p><div class="mobile-status-grid"><div class="mobile-status-item">${navIcon('enter')}<strong>${e(time(row?.jam_masuk))}</strong><span>Masuk</span></div><div class="mobile-status-item">${navIcon('exit')}<strong>${e(time(row?.jam_pulang))}</strong><span>Pulang</span></div><div class="mobile-status-item">${navIcon('clock')}<strong class="work-time">${summary.hours}j ${summary.remainingMinutes}m</strong><span>Kerja</span></div></div></section>
     <button class="mobile-attendance-button" data-tab="attendance" ${summary.available ? '' : 'disabled'}>${fingerprintIcon()}${e(summary.action)}</button>
-    ${today.block_reason ? `<p class="mobile-block-reason">${e(today.block_reason)}</p>` : ''}${!row?.jam_masuk && !today.hari_libur && !today.block_reason ? '<div class="mobile-reminder"><strong>Anda belum presensi hari ini!</strong><span>Segera lakukan presensi. Jika ada kendala kegiatan di luar BPS atau GPS, ajukan Presensi Susulan di menu Profil.</span></div>' : ''}
+    ${today.can_check_in ? '<button class="mobile-cancel" data-new-request="wfh">Ajukan WFH hari ini</button>' : ''}
+    ${today.block_reason ? `<p class="mobile-block-reason">${e(today.block_reason)}</p>` : ''}
     ${canCancel(row, today.tanggal) ? '<button class="mobile-cancel" data-new-request="pembatalan">Ajukan pembatalan presensi pulang</button>' : ''}${summary.complete ? '<div class="mobile-target">Target jam kerja hari ini sudah tercapai (8 jam+).</div>' : ''}</div>`;
 }
 function fingerprintIcon() { return '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10a8 8 0 0 1 16 0M7 11a5 5 0 1 1 10 0c0 4-.4 7-2 10M10 20c1-2 1-5 1-9a1 1 0 1 1 2 0c0 4 0 6-.6 9M5 13c0 2 0 4-1 6m15-6c0 2 0 4-.5 6"/></svg>'; }
 async function participantAttendance() {
     const today = await api('GET', 'attendance/today'); state.today = today;
     const kind = today.can_check_in ? 'check-in' : today.can_check_out ? 'check-out' : null;
-    return `<section class="android-attendance"><div class="page-title"><h2>Lakukan Presensi</h2><p>Periksa posisi Anda, lalu kirim presensi ${kind === 'check-out' ? 'pulang' : 'masuk'}.</p></div><div class="map-attendance-layout"><section class="area-card"><div class="area-header"><div><h3>Area presensi</h3><p>BPS Kota Batu</p></div><span class="area-state" id="area-state" role="status">Mencari lokasi…</span></div><div class="live-map-wrap"><div id="attendance-live-map" role="region" aria-label="Peta kantor, radius presensi, dan posisi perangkat"></div><div class="map-extra-controls"><button type="button" data-map-center="office" aria-label="Pusatkan kantor" title="Pusatkan kantor">▥</button><button type="button" data-map-center="device" aria-label="Pusatkan perangkat" title="Pusatkan perangkat">◎</button></div></div><p id="map-service-note" class="map-service-note" hidden>Peta dasar belum tersedia. Radius dan validasi lokasi perangkat tetap diperiksa.</p><div class="area-footer"><div><span>Jarak ke kantor</span><strong id="location-distance">—</strong><small id="location-accuracy">Menunggu posisi perangkat</small></div><button class="text-link" data-locate>↻ Perbarui</button></div></section><aside class="attendance-send-panel"><p id="location-result" role="status" aria-live="polite">Izinkan akses lokasi untuk memastikan Anda berada dalam area kantor.</p><div id="location-reading" class="location-reading" hidden><span id="location-coordinates"></span><a id="device-location-link" target="_blank" rel="noopener noreferrer">Lihat titik perangkat di peta</a></div><button class="text-link" data-location-cancel hidden>Batalkan pencarian lokasi</button><div class="send-cta"><button type="button" class="mobile-attendance-button" id="send-attendance" data-punch="${kind || 'check-in'}" disabled>${fingerprintIcon()}<span>${kind ? `Kirim Presensi ${kind === 'check-in' ? 'Masuk' : 'Pulang'}` : 'Presensi tidak tersedia'}</span></button><p id="attendance-block-reason" class="small-note">${e(today.block_reason || (!kind ? 'Presensi hari ini sudah lengkap atau belum tersedia.' : 'Menunggu lokasi yang memenuhi radius dan akurasi.'))}</p></div><div class="attendance-times"><div><span>Masuk</span><strong id="attendance-time-in">${e(timeWib(today.attendance?.jam_masuk))}</strong></div><div><span>Pulang</span><strong id="attendance-time-out">${e(timeWib(today.attendance?.jam_pulang))}</strong></div></div><p class="small-note">Radius kantor ${OFFICE_LOCATION.radius} m · akurasi maksimal ${OFFICE_LOCATION.maxAccuracy} m. Waktu presensi mengikuti server (WIB).</p><button class="text-link" data-tab="history">Lihat riwayat kehadiran →</button></aside></div></section>`;
+    return `<section class="android-attendance"><div class="page-title"><h2>Lakukan Presensi</h2><p>Periksa lokasi, lalu kirim presensi masuk atau pulang.</p></div><div class="map-attendance-layout"><section class="area-card"><div class="area-header"><div><h3>Area presensi</h3><p>BPS Kota Batu</p></div><span class="area-state" id="area-state" role="status">Mencari lokasi…</span></div><div class="live-map-wrap"><div id="attendance-live-map" role="region" aria-label="Peta kantor, radius presensi, dan posisi perangkat"></div><div class="map-extra-controls" role="group" aria-label="Kontrol peta"><button type="button" data-map-zoom="1" aria-label="Perbesar peta">+</button><button type="button" data-map-zoom="-1" aria-label="Perkecil peta">−</button><button type="button" data-map-center="office" aria-label="Pusatkan kantor" title="Pusatkan kantor">${navIcon('fit')}</button><button type="button" data-map-center="device" aria-label="Pusatkan perangkat" title="Pusatkan perangkat">${navIcon('target')}</button></div></div><p id="map-service-note" class="map-service-note" hidden>Peta dasar belum tersedia. Radius dan validasi lokasi perangkat tetap diperiksa.</p><div class="area-footer"><div><span>Jarak ke kantor</span><strong id="location-distance">—</strong><small id="location-accuracy">Menunggu posisi perangkat</small></div><button class="text-link" data-locate>${navIcon('refresh')}<span>Perbarui</span></button></div></section><aside class="attendance-send-panel"><details class="attendance-diagnostics"><summary>Detail presensi dan lokasi</summary><p id="location-result" role="status" aria-live="polite">Izinkan akses lokasi untuk memastikan Anda berada dalam area kantor.</p><div id="location-reading" class="location-reading" hidden><span id="location-coordinates"></span><a id="device-location-link" target="_blank" rel="noopener noreferrer">Lihat titik perangkat di peta</a></div><button class="text-link" data-location-cancel hidden>Batalkan pencarian lokasi</button><div class="attendance-times"><div><span>Masuk</span><strong id="attendance-time-in">${e(timeWib(today.attendance?.jam_masuk))}</strong></div><div><span>Pulang</span><strong id="attendance-time-out">${e(timeWib(today.attendance?.jam_pulang))}</strong></div></div><p class="small-note">Radius kantor ${OFFICE_LOCATION.radius} m · akurasi maksimal ${OFFICE_LOCATION.maxAccuracy} m. Waktu presensi mengikuti server (WIB).</p><button class="text-link" data-tab="history">Lihat riwayat kehadiran →</button></details><div class="send-cta"><button type="button" class="mobile-attendance-button" id="send-attendance" data-punch="${kind || 'check-in'}" disabled>${fingerprintIcon()}<span>${kind ? `Kirim Presensi ${kind === 'check-in' ? 'Masuk' : 'Pulang'}` : 'Presensi tidak tersedia'}</span></button><p id="attendance-block-reason" class="small-note">${e(today.block_reason || (!kind ? 'Presensi hari ini sudah lengkap atau belum tersedia.' : 'Menunggu lokasi yang memenuhi radius dan akurasi.'))}</p></div></aside></div></section>`;
 }
 async function participantProfile() {
     const [{ user }, statistics] = await Promise.all([api('GET', 'me'), api('GET', 'me/statistics')]); state.user = user;
     const action = (icon, title, attr, note = '') => `<button type="button" class="profile-action" ${attr}>${navIcon(icon)}<span><strong>${title}</strong>${note ? `<small>${note}</small>` : ''}</span><b aria-hidden="true">›</b></button>`;
-    return `<div class="android-profile"><div class="page-title"><h2>Profil</h2></div><div class="profile-layout"><div class="profile-overview"><section class="profile-identity"><span class="profile-portrait">${navIcon('profile')}</span><h3>${e(user.nama_lengkap)}</h3><p>Peserta Magang</p></section><div class="profile-totals"><section><h3><span class="profile-stat-check">✓</span>Hadir</h3><strong>${e(statistics.hadir ?? 0)} <small>Hari</small></strong></section><section><h3>${navIcon('requests')}Izin/Sakit</h3><strong>${e(statistics.izin ?? 0)} <small>Disetujui</small></strong></section></div><p class="small-note profile-count-note">Izin/sakit menampilkan jumlah pengajuan yang disetujui.</p></div><section class="profile-menu"><h3>AKTIVITAS</h3>${action('holidays','Izin / Sakit','data-new-request="izin"')}${action('history','Presensi Susulan','data-new-request="susulan"')}${action('requests','Pengajuan & riwayat keputusan','data-tab="requests"')}<h3>TAMPILAN</h3><button type="button" class="profile-action" data-theme-toggle role="switch" aria-checked="${document.body.dataset.theme === 'dark'}">${navIcon('theme')}<span><strong>Mode gelap</strong><small data-theme-label>${document.body.dataset.theme === 'dark' ? 'Aktif' : 'Nonaktif'}</small></span><span class="theme-switch" aria-hidden="true"></span></button><h3>PENGATURAN AKUN</h3>${action('edit','Edit Profil','data-profile-editor')}${action('lock',user.has_password === false ? 'Buat kata sandi' : 'Ganti kata sandi','data-password-editor')}${action('files','Kelola bukti pengajuan','data-tab="files"')}${action('logout','Keluar','id="profile-logout"')}</section></div></div>`;
+    return `<div class="android-profile"><div class="page-title profile-page-title"><h2>Profil</h2></div><div class="profile-layout"><div class="profile-overview"><section class="profile-identity"><span class="profile-portrait">${navIcon('profile')}</span><h3>${e(user.nama_lengkap)}</h3><p>Peserta Magang</p></section><div class="profile-totals"><section><h3><span class="profile-stat-check">✓</span>Hadir</h3><strong>${e(statistics.hadir ?? 0)} <small>Hari</small></strong></section><section><h3>${navIcon('requests')}Izin/Sakit</h3><strong>${e(statistics.izin ?? 0)} <small>Disetujui</small></strong></section></div><p class="small-note profile-count-note">Izin/sakit menampilkan jumlah pengajuan yang disetujui.</p></div><section class="profile-menu"><h3>AKTIVITAS</h3>${action('holidays','Izin / Sakit','data-new-request="izin"')}${action('home','WFH hari ini','data-new-request="wfh"')}${action('history','Presensi Susulan','data-new-request="susulan"')}${action('requests','Pengajuan & riwayat keputusan','data-tab="requests"')}<h3>TAMPILAN</h3><button type="button" class="profile-action" data-theme-toggle role="switch" aria-checked="${document.body.dataset.theme === 'dark'}">${navIcon('theme')}<span><strong>Mode gelap</strong><small data-theme-label>${document.body.dataset.theme === 'dark' ? 'Aktif' : 'Nonaktif'}</small></span><span class="theme-switch" aria-hidden="true"></span></button><h3>PENGATURAN AKUN</h3>${action('refresh','Perbarui data','data-refresh-dashboard')}${action('edit','Edit Profil','data-profile-editor')}${action('lock',user.has_password === false ? 'Buat kata sandi' : 'Ganti kata sandi','data-password-editor')}${action('files','Kelola bukti pengajuan','data-tab="files"')}${action('logout','Keluar','id="profile-logout"')}</section></div></div>`;
 }
 function participantProfileForm(user) {
     return `<form data-action="profile"><label>Nama lengkap<input name="nama_lengkap" maxlength="150" value="${e(user.nama_lengkap)}" required></label><label>Email<input value="${e(user.email)}" type="email" disabled></label><label>NIM<input name="nim" maxlength="200" value="${e(user.nim)}"></label><label>Asal instansi<input name="asal_instansi" maxlength="200" value="${e(user.asal_instansi)}"></label><label>Nomor HP<input name="no_hp" type="tel" maxlength="200" value="${e(user.no_hp)}"></label><p class="form-error" data-modal-error role="alert" hidden></p><button class="button primary" type="submit">Simpan profil</button></form>`;
@@ -278,7 +283,7 @@ async function adminHome() {
     ]);
     setNotificationCount(notifications.unread_count);
     const rows = dailyStatuses(f.date, participants, attendance, [...leaves, ...approvedLeaves], supplementary);
-    return `<div class="stats">${stat('Peserta magang', participants.length, 'Terdaftar di presensi')}${stat('Sudah masuk', rows.filter(r => r.attendance?.jam_masuk).length, dateLabel(f.date))}${stat('Izin / sakit', rows.filter(r => ['izin', 'sakit'].includes(r.status)).length, 'Pengajuan disetujui')}${stat('Notifikasi baru', notifications.unread_count ?? 0, 'Menunggu tindak lanjut')}</div><section class="card"><div class="section-heading"><div><h2>Kehadiran peserta</h2><p class="muted">Presensi dan status pengajuan pada tanggal pilihan.</p></div><button class="button primary" data-tab="requests">Tinjau pengajuan →</button></div><form class="filters" data-filter="home"><label>Tanggal<input type="date" name="date" required value="${e(f.date)}"></label><label>Cari peserta<input name="search" value="${e(f.search ?? '')}" placeholder="Nama peserta"></label></form>
+    return `<div class="stats">${stat('Peserta magang', participants.length, 'Terdaftar di presensi')}${stat('Sudah masuk', rows.filter(r => r.attendance?.jam_masuk || r.attendance?.mode === 'wfh').length, dateLabel(f.date))}${stat('Izin / sakit', rows.filter(r => ['izin', 'sakit'].includes(r.status)).length, 'Pengajuan disetujui')}${stat('Notifikasi baru', notifications.unread_count ?? 0, 'Menunggu tindak lanjut')}</div><section class="card"><div class="section-heading"><div><h2>Kehadiran peserta</h2><p class="muted">Presensi dan status pengajuan pada tanggal pilihan.</p></div><button class="button primary" data-tab="requests">Tinjau pengajuan →</button></div><form class="filters" data-filter="home"><label>Tanggal<input type="date" name="date" required value="${e(f.date)}"></label><label>Cari peserta<input name="search" value="${e(f.search ?? '')}" placeholder="Nama peserta"></label></form>
     ${table(['Peserta', 'Asal instansi', 'Status', 'Masuk WIB', 'Pulang WIB'], rows.filter(r => r.profile.nama_lengkap.toLowerCase().includes((f.search ?? '').toLowerCase())).map(r => [e(r.profile.nama_lengkap), e(r.profile.asal_instansi ?? '—'), badge(r.status, r.label), e(timeWib(r.attendance?.jam_masuk)), e(timeWib(r.attendance?.jam_pulang))]))}</section>`;
 }
 async function attendanceHistory() {
@@ -328,19 +333,35 @@ async function requestsPage() {
         }));
         const decisions = decisionHistory(groups, f);
         total = decisions.length;
-        rows = decisions.slice(offset('requests'), offset('requests') + PAGE_SIZE);
+        rows = decisions.slice(offset('requests'), offset('requests') + REQUEST_PAGE_SIZE);
     } else {
-        const data = await api('GET', `${admin ? 'admin/' : ''}requests/${f.kind || 'izin'}`, { query: { status: f.status, limit: PAGE_SIZE, offset: offset('requests') } });
+        const data = await api('GET', `${admin ? 'admin/' : ''}requests/${f.kind || 'izin'}`, { query: { status: f.status, limit: REQUEST_PAGE_SIZE, offset: offset('requests') } });
         rows = data.requests.map(row => ({ ...row, kind: f.kind || 'izin' }));
     }
+    state.requestRows = rows;
     const statuses = history ? [['', 'Semua keputusan'], ['disetujui', 'Disetujui'], ['ditolak', 'Ditolak']] : [['', 'Semua status'], ['menunggu', 'Menunggu'], ['disetujui', 'Disetujui'], ['ditolak', 'Ditolak']];
-    return `<section class="card"><div class="section-heading"><div><h2>${history ? 'Riwayat persetujuan' : admin ? 'Persetujuan pengajuan' : 'Pengajuan saya'}</h2><p class="muted">${history ? (admin ? 'Riwayat keputusan seluruh peserta, diurutkan dari yang terbaru.' : 'Riwayat keputusan untuk pengajuan Anda, diurutkan dari yang terbaru.') : admin ? 'Periksa detail dan bukti sebelum memberikan keputusan.' : 'Pantau status izin, susulan, dan pembatalan jam pulang.'}</p></div>${admin || history ? '' : '<div class="actions"><button class="button subtle" data-tab="files">Kelola bukti</button><button class="button primary" data-new-request="izin">+ Buat pengajuan</button></div>'}</div>
+    return `<section class="card requests-workspace"><div class="section-heading"><div><h2>${history ? 'Riwayat persetujuan' : admin ? 'Persetujuan pengajuan' : 'Pengajuan saya'}</h2><p class="muted">${history ? (admin ? 'Riwayat keputusan seluruh peserta, diurutkan dari yang terbaru.' : 'Riwayat keputusan untuk pengajuan Anda, diurutkan dari yang terbaru.') : admin ? 'Periksa detail dan bukti sebelum memberikan keputusan.' : 'Pantau status izin, susulan, WFH, dan pembatalan jam pulang.'}</p></div>${admin || history ? '' : '<div class="actions"><button class="button subtle" data-tab="files">Kelola bukti</button><button class="button primary" data-new-request="izin">+ Izin / sakit</button><button class="button subtle" data-new-request="susulan">+ Presensi susulan</button><button class="button subtle" data-new-request="wfh">+ WFH hari ini</button></div>'}</div>
     <div class="request-views" role="group" aria-label="Daftar pengajuan"><button type="button" class="button ${history ? 'subtle' : 'primary'}" data-request-view="active" aria-pressed="${!history}">${admin ? 'Kelola pengajuan' : 'Pengajuan saya'}</button><button type="button" class="button ${history ? 'primary' : 'subtle'}" data-request-view="history" aria-pressed="${history}">Riwayat persetujuan</button></div>
     <form class="filters" data-filter="requests"><input type="hidden" name="view" value="${history ? 'history' : 'active'}"><label>Jenis pengajuan<select name="kind">${history ? `<option value="" ${!f.kind ? 'selected' : ''}>Semua jenis</option>` : ''}${Object.entries(kinds).map(([key, label]) => `<option value="${key}" ${f.kind === key ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label>${history ? 'Keputusan' : 'Status'}<select name="status">${statuses.map(([key, label]) => `<option value="${key}" ${f.status === key ? 'selected' : ''}>${label}</option>`).join('')}</select></label></form>
-    ${!admin && !history ? '<div class="actions" style="margin-bottom:22px"><button class="button subtle" data-new-request="izin">Izin / sakit</button><button class="button subtle" data-new-request="susulan">Presensi susulan</button><button class="button subtle" data-new-request="pembatalan">Pembatalan pulang</button></div>' : ''}
-    ${history ? `<p class="small-note">${total} keputusan ditemukan. Waktu ditampilkan dalam WIB.</p>` : ''}<div class="list">${rows.length ? rows.map(row => requestCard(row, row.kind, admin)).join('') : empty(history ? 'Belum ada keputusan persetujuan dengan filter ini.' : 'Tidak ada pengajuan dengan filter ini.')}</div>${pager('requests', rows.length)}</section>`;
+    ${!admin && !history ? '<div class="request-secondary-actions"><button class="text-link" data-new-request="pembatalan">Ajukan pembatalan pulang</button></div>' : ''}
+    ${history ? `<p class="small-note">${total} keputusan ditemukan. Waktu ditampilkan dalam WIB.</p>` : ''}${requestSummary(rows, admin, history)}${pager('requests', rows.length)}</section>`;
 }
 
+function requestSummary(rows, admin, history) {
+    if (!rows.length) return empty(history ? 'Belum ada keputusan persetujuan dengan filter ini.' : 'Tidak ada pengajuan dengan filter ini.');
+    const summary = row => {
+        const label = row.kind === 'izin' ? row.jenis === 'sakit' ? 'Sakit' : 'Izin' : kinds[row.kind];
+        const period = row.kind === 'izin' ? dateLabel(row.tanggal_mulai)+' – '+dateLabel(row.tanggal_selesai) : dateLabel(row.tanggal);
+        return { label, period };
+    };
+    return '<div class="request-summary-table">'+table([admin ? 'Peserta / Jenis' : 'Jenis pengajuan', 'Tanggal pengajuan', 'Status', history ? 'Diproses' : 'Diajukan', 'Detail'], rows.map((row,index) => {
+        const { label, period } = summary(row);
+        return [admin ? '<strong>'+e(row.nama_lengkap)+'</strong><small>'+e(label)+'</small>' : '<strong>'+e(label)+'</strong>', e(period), badge(row.status_persetujuan), e(datetimeLabel(history ? row.diproses_at : row.created_at)), '<button class="button subtle" data-request-preview="'+index+'">Lihat detail</button>'];
+    }))+'</div><div class="request-summary-mobile">'+rows.map((row,index) => {
+        const { label, period } = summary(row);
+        return '<article class="request-summary-item"><div><strong>'+e(admin ? row.nama_lengkap : label)+'</strong>'+badge(row.status_persetujuan)+'</div><p>'+e(admin ? label+' · '+period : period)+'</p><button class="text-link" data-request-preview="'+index+'">Lihat detail &amp; bukti →</button></article>';
+    }).join('')+'</div>';
+}
 function requestCard(row, kind, admin) {
     const label = kind === 'izin' ? (row.jenis === 'sakit' ? 'Sakit' : 'Izin') : kinds[kind];
     const period = kind === 'izin' ? `${dateLabel(row.tanggal_mulai)} – ${dateLabel(row.tanggal_selesai)}` : dateLabel(row.tanggal);
@@ -387,24 +408,51 @@ async function usersPage() {
     return `<section class="card"><div class="section-heading"><h2>Peserta magang</h2></div>${table(['Nama lengkap', 'NIM', 'Asal instansi'], data.participants.map(p => [e(p.nama_lengkap), e(p.nim ?? '—'), e(p.asal_instansi ?? '—')]))}${pager('users', data.participants.length)}<p class="small-note" style="margin-top:20px">Daftar peserta mengikuti akun yang terdaftar pada layanan presensi.</p></section>`;
 }
 async function reportPage() {
+    const renderEpoch = state.epoch, session = state.session;
     const day = todayWib();
     const f = filterFor('report', { period: day.slice(0, 7) });
     const [year, month] = f.period.split('-');
     const report = await api('GET', 'admin/rekap', { query: { month: Number(month), year: Number(year) } });
-    return `<section class="card"><div class="section-heading"><div><h2>Rekap presensi bulanan</h2><p class="muted">Dibuat ${e(datetimeLabel(report.generated_at))}</p></div><button class="button primary" data-download-report>Unduh Excel ↓</button></div><form class="filters" data-filter="report"><label>Periode<input type="month" name="period" min="2000-01" max="2100-12" value="${e(f.period)}" required></label></form>
-    ${table(['Nama peserta', 'Instansi', 'Hadir', 'Terlambat', 'Izin', 'Sakit', 'Dispensasi', 'Alpha', 'Tanpa catatan', 'Tidak lengkap', 'Total tercatat'], report.participants.map(p => [e(p.profile.nama_lengkap), e(p.profile.asal_instansi ?? '—'), e(p.counts.hadir), e(p.counts.terlambat), e(p.counts.izin), e(p.counts.sakit), e(p.counts.dispensasi), e(p.counts.alpha), e(p.counts.tanpa_catatan), e(p.counts.tidak_lengkap), `<strong>${e(p.counts.total)}</strong>`]))}
-    <p class="small-note" style="margin-top:20px">Total hadir sudah mencakup keterlambatan. Akhir pekan, hari libur, dan tanggal mendatang tidak dihitung. Tanggal tanpa catatan tidak otomatis dianggap alpha.</p>
-    <div class="report-details">${report.participants.map(p => `<details><summary>${e(p.profile.nama_lengkap)} · Detail harian</summary>${table(['Tanggal', 'Status', 'Masuk WIB', 'Pulang WIB', 'Dihitung', 'Catatan'], p.days.map(d => [e(dateLabel(d.tanggal)), e(d.status), e(d.jam_masuk), e(d.jam_pulang), d.dihitung ? 'Ya' : 'Tidak', e(d.catatan)]))}</details>`).join('')}</div></section>`;
+    if (renderEpoch !== state.epoch || session !== state.session || state.tab !== 'report') return '';
+    const sheets = [{ key: 'summary', title: 'Ringkasan', participant: null }, ...report.participants.map((participant, index) => ({
+        key: 'participant:' + (participant.profile.id ?? participant.profile.user_id ?? participant.profile.email ?? `${participant.profile.nama_lengkap}:${index}`),
+        title: participant.profile.nama_lengkap, participant,
+    }))];
+    const previous = state.reportWorkbook;
+    const selected = previous?.period === f.period ? sheets.findIndex(sheet => sheet.key === previous.selectedKey) : 0;
+    const index = selected < 0 ? 0 : selected;
+    state.reportWorkbook = { period: f.period, report, sheets, selectedKey: sheets[index].key, index };
+    return `<section class="card report-workbook" aria-label="Buku kerja rekap presensi">
+        <div class="section-heading report-heading"><div><h2>Rekap presensi bulanan</h2><p class="muted">Dibuat ${e(datetimeLabel(report.generated_at))}</p></div><button class="button primary" data-download-report>Unduh Excel ↓</button></div>
+        <div class="report-tools"><form class="filters" data-filter="report"><label>Periode<input type="month" name="period" min="2000-01" max="2100-12" value="${e(f.period)}" required></label></form><label>Lembar kerja<select data-report-sheet-picker aria-label="Pilih lembar kerja" aria-controls="report-sheet-panel">${sheets.map((sheet, i) => `<option value="${i}" ${i === index ? 'selected' : ''}>${e(sheet.title)}</option>`).join('')}</select></label></div>
+        <div id="report-sheet-panel" class="report-sheet-panel" role="region" aria-labelledby="report-sheet-heading" tabindex="0">${reportSheetContent()}</div>
+        <p class="report-count-note">Hadir mencakup keterlambatan. Akhir pekan, libur, dan tanggal mendatang tidak dihitung. Tanpa catatan tidak otomatis alpha.</p>
+    </section>`;
 }
+function reportSheetContent() {
+    const workbook = state.reportWorkbook;
+    const sheet = workbook.sheets[workbook.index];
+    if (!sheet.participant) return `<div class="report-sheet-caption"><strong id="report-sheet-heading">Ringkasan seluruh peserta</strong><span>${workbook.report.participants.length} peserta</span></div>${table(['Nama peserta', 'Instansi', 'Hadir', 'Terlambat', 'WFH', 'Izin', 'Sakit', 'Dispensasi', 'Alpha', 'Tanpa catatan', 'Tidak lengkap', 'Total tercatat'], workbook.report.participants.map(p => [e(p.profile.nama_lengkap), e(p.profile.asal_instansi ?? '—'), e(p.counts.hadir), e(p.counts.terlambat), e(p.counts.wfh ?? 0), e(p.counts.izin), e(p.counts.sakit), e(p.counts.dispensasi), e(p.counts.alpha), e(p.counts.tanpa_catatan), e(p.counts.tidak_lengkap), `<strong>${e(p.counts.total)}</strong>`]))}`;
+    const p = sheet.participant;
+    return `<div class="report-sheet-caption"><strong id="report-sheet-heading">${e(p.profile.nama_lengkap)}</strong><span>${e(p.profile.asal_instansi || 'Detail presensi harian')}</span></div>${table(['Tanggal', 'Status', 'Masuk WIB', 'Pulang WIB', 'Dihitung', 'Catatan'], p.days.map(d => [e(dateLabel(d.tanggal)), badge(d.status), e(d.jam_masuk ?? '—'), e(d.jam_pulang ?? '—'), d.dihitung ? 'Ya' : 'Tidak', e(d.catatan ?? '—')]))}`;
+}
+function selectReportSheet(index) {
+    const workbook = state.reportWorkbook;
+    if (!workbook || !Number.isInteger(index) || index < 0 || index >= workbook.sheets.length || !$('#report-sheet-panel')) return;
+    workbook.index = index; workbook.selectedKey = workbook.sheets[index].key;
+    $('#report-sheet-panel').innerHTML = reportSheetContent();
+    $('[data-report-sheet-picker]').value = String(index);
+}
+
 async function profilePage() {
     if (state.user.role !== 'admin') return participantProfile();
     const { user } = await api('GET', 'me'); state.user = user;
     const admin = user.role === 'admin';
-    return `<div class="columns equal"><section class="card"><h2>${admin ? 'Profil administrator' : 'Profil saya'}</h2><p class="muted">${admin ? 'Kelola identitas dan kontak administrator Presensi Magang BPS Kota Batu.' : 'Perubahan profil juga akan terlihat di Android.'}</p><form data-action="profile"><label>Nama lengkap<input name="nama_lengkap" maxlength="150" value="${e(user.nama_lengkap)}" required></label><label>Email<input value="${e(user.email)}" type="email" disabled></label>${admin ? '<label>Peran akun<input value="Administrator" disabled></label>' : `<label>NIM<input name="nim" maxlength="200" value="${e(user.nim)}"></label>`}<label>${admin ? 'Unit kerja / instansi' : 'Asal instansi'}<input name="asal_instansi" maxlength="200" value="${e(user.asal_instansi)}" placeholder="${admin ? 'Contoh: BPS Kota Batu' : ''}"></label><label>${admin ? 'Nomor kontak' : 'Nomor HP'}<input name="no_hp" type="tel" maxlength="200" value="${e(user.no_hp)}"></label><button class="button primary" type="submit">Simpan profil</button></form></section><section class="card"><h2>${user.has_password === false ? 'Buat kata sandi' : 'Ganti kata sandi'}</h2><p class="muted">${user.has_password === false ? (admin ? 'Buat kata sandi untuk mengamankan akses administrator. Lakukan setelah baru masuk dengan Google.' : 'Buat kata sandi agar akun Google ini juga dapat digunakan untuk masuk ke aplikasi Android. Untuk keamanan, lakukan setelah baru masuk dengan Google.') : 'Setelah diubah, seluruh sesi web dan Android akan berakhir. Masuk kembali menggunakan kata sandi baru.'}</p><form data-action="password">${user.has_password === false ? '' : '<label>Kata sandi saat ini<input name="current_password" type="password" autocomplete="current-password" required maxlength="256"></label>'}<label>Kata sandi baru<input name="new_password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required></label><label>Ulangi kata sandi baru<input name="confirmation" type="password" autocomplete="new-password" required maxlength="256"></label><button class="button primary" type="submit">${user.has_password === false ? 'Buat kata sandi' : 'Ubah kata sandi'}</button></form></section></div>`;
+    return `<div class="columns equal"><section class="card"><h2>${admin ? 'Profil administrator' : 'Profil saya'}</h2><button type="button" class="button subtle" data-theme-toggle role="switch" aria-checked="${document.body.dataset.theme === 'dark'}">Mode gelap: <span data-theme-label>${document.body.dataset.theme === 'dark' ? 'Aktif' : 'Nonaktif'}</span></button><p class="muted">${admin ? 'Kelola identitas dan kontak administrator Presensi Magang BPS Kota Batu.' : 'Perubahan profil juga akan terlihat di Android.'}</p><form data-action="profile"><label>Nama lengkap<input name="nama_lengkap" maxlength="150" value="${e(user.nama_lengkap)}" required></label><label>Email<input value="${e(user.email)}" type="email" disabled></label>${admin ? '<label>Peran akun<input value="Administrator" disabled></label>' : `<label>NIM<input name="nim" maxlength="200" value="${e(user.nim)}"></label>`}<label>${admin ? 'Unit kerja / instansi' : 'Asal instansi'}<input name="asal_instansi" maxlength="200" value="${e(user.asal_instansi)}" placeholder="${admin ? 'Contoh: BPS Kota Batu' : ''}"></label><label>${admin ? 'Nomor kontak' : 'Nomor HP'}<input name="no_hp" type="tel" maxlength="200" value="${e(user.no_hp)}"></label><button class="button primary" type="submit">Simpan profil</button></form></section><section class="card"><h2>${user.has_password === false ? 'Buat kata sandi' : 'Ganti kata sandi'}</h2><p class="muted">${user.has_password === false ? (admin ? 'Buat kata sandi untuk mengamankan akses administrator. Lakukan setelah baru masuk dengan Google.' : 'Buat kata sandi agar akun Google ini juga dapat digunakan untuk masuk ke aplikasi Android. Untuk keamanan, lakukan setelah baru masuk dengan Google.') : 'Setelah diubah, seluruh sesi web dan Android akan berakhir. Masuk kembali menggunakan kata sandi baru.'}</p><form data-action="password">${user.has_password === false ? '' : '<label>Kata sandi saat ini<input name="current_password" type="password" autocomplete="current-password" required maxlength="256"></label>'}<label>Kata sandi baru<input name="new_password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required></label><label>Ulangi kata sandi baru<input name="confirmation" type="password" autocomplete="new-password" required maxlength="256"></label><button class="button primary" type="submit">${user.has_password === false ? 'Buat kata sandi' : 'Ubah kata sandi'}</button></form></section></div>`;
 }
 
 function openModal(title, html) {
-    closeModal(); $('#modal-title').textContent = title; $('#modal-body').innerHTML = html; $('#modal').showModal();
+    closeModal(); $('#modal').classList.toggle('request-form-modal', html.includes('data-action="request"')); $('#modal-title').textContent = title; $('#modal-body').innerHTML = html; $('#modal').showModal();
 }
 function closeModal() { if ($('#modal').open) $('#modal').close(); modalCleanup(); modalCleanup = () => {}; }
 async function newRequest(kind) {
@@ -412,13 +460,14 @@ async function newRequest(kind) {
     let fields;
     if (kind === 'izin') fields = `<label>Jenis<select name="jenis"><option value="izin">Izin</option><option value="sakit">Sakit</option></select></label><div class="details-grid"><label>Tanggal mulai<input type="date" name="tanggal_mulai" min="${shiftDay(day, -7)}" max="${shiftDay(day, 90)}" value="${day}" required></label><label>Tanggal selesai<input type="date" name="tanggal_selesai" min="${shiftDay(day, -7)}" max="${shiftDay(day, 90)}" value="${day}" required></label></div>`;
     else if (kind === 'susulan') fields = `<label>Tanggal<input type="date" name="tanggal" min="${shiftDay(day, -14)}" max="${day}" value="${day}" required></label><div class="details-grid"><label>Jam masuk (WIB)<input type="time" name="jam_masuk_diajukan" required></label><label>Jam pulang (opsional, WIB)<input type="time" name="jam_pulang_diajukan"></label></div><label>Jenis alasan<select name="jenis_alasan"><option value="lupa_absen">Lupa absen</option><option value="gps_error">Kendala GPS</option><option value="dispensasi">Dispensasi</option><option value="lainnya">Lainnya</option></select></label>`;
+    else if (kind === 'wfh') fields = `<div class="info-strip">WFH untuk hari ini, ${e(dateLabel(day))}. Setelah disetujui admin, Anda langsung tercatat hadir tanpa presensi GPS.</div>`;
     else {
         const today = await api('GET', 'attendance/today');
         if (!canCancel(today.attendance, today.tanggal)) throw new Error('Pembatalan hanya tersedia untuk presensi normal hari ini dengan jam pulang sebelum 16:00 WIB.');
         fields = `<input type="hidden" name="absensi_id" value="${e(today.attendance.id)}"><div class="info-strip">Jam pulang tercatat ${e(timeWib(today.attendance.jam_pulang))} WIB. Jam pulang baru dapat dicatat setelah pembatalan disetujui admin pada hari yang sama.</div>`;
     }
     const reason = kind === 'pembatalan' ? 'alasan' : 'keterangan';
-    openModal(`Ajukan ${kinds[kind].toLowerCase()}`, `<form data-action="request" data-kind="${kind}">${fields}<label>${kind === 'pembatalan' ? 'Alasan pembatalan' : 'Keterangan'}<textarea name="${reason}" required minlength="${kind === 'pembatalan' ? 5 : 3}" maxlength="1000" placeholder="Jelaskan alasan pengajuan Anda"></textarea></label>${kind !== 'pembatalan' ? '<label>Bukti (opsional)<input type="file" name="evidence" accept="image/jpeg,image/png,image/webp"><span class="small-note">JPEG, PNG, atau WebP. Maksimal 5 MiB.</span></label>' : ''}<p class="form-error" data-modal-error role="alert" hidden></p><button type="submit" class="button primary wide">Kirim pengajuan →</button></form>`);
+    openModal(`Ajukan ${kinds[kind].toLowerCase()}`, `<form data-action="request" data-kind="${kind}"><div class="request-form-layout"><div class="request-form-dates">${fields}</div><div class="request-form-notes"><label>${kind === 'pembatalan' ? 'Alasan pembatalan' : 'Keterangan'}<textarea name="${reason}" required minlength="${kind === 'pembatalan' ? 5 : 3}" maxlength="1000" placeholder="Jelaskan alasan pengajuan Anda"></textarea></label>${!['pembatalan', 'wfh'].includes(kind) ? '<label>Bukti (opsional)<input type="file" name="evidence" accept="image/jpeg,image/png,image/webp"><span class="small-note">JPEG, PNG, atau WebP. Maksimal 5 MiB.</span></label>' : ''}</div></div><div class="request-form-footer"><p class="form-error" data-modal-error role="alert" hidden></p><button type="submit" class="button primary">Kirim pengajuan →</button></div></form>`);
 }
 function decisionModal(button) {
     const approve = button.dataset.decision === 'true';
@@ -479,6 +528,7 @@ async function punch(kind) {
     const point = await locationPoint();
     validateAttendancePoint(point);
     await api('POST', `attendance/${kind}`, { body: point });
+    state.tab = 'home';
     notify(`Presensi ${kind === 'check-in' ? 'masuk' : 'pulang'} berhasil dicatat.`);
     await renderTab();
 }
@@ -532,13 +582,14 @@ document.addEventListener('click', event => {
     if (button.dataset.inlineProof) { run(button, () => inlineProof(button)); return; }
     if (button.dataset.tab) { closeNotifications(); state.selectedRequest = null; state.tab = button.dataset.tab; notify(''); renderTab(); return; }
     if (button.dataset.page) { state.pages[button.dataset.page] = Math.max(0, (state.pages[button.dataset.page] ?? 0) + Number(button.dataset.direction)); renderTab(); return; }
-    if (button.id === 'refresh') { run(button, () => renderTab()); return; }
     if (button.id === 'logout' || button.id === 'profile-logout') {
         run(button, async () => { await api('POST', 'auth/logout'); showAuth(); notify('Anda telah keluar dari presensi.'); }); return;
     }
     if (button.hasAttribute('data-theme-toggle')) { setWebTheme(document.body.dataset.theme === 'dark' ? 'light' : 'dark'); return; }
     if (button.hasAttribute('data-profile-editor')) { openModal('Edit Profil', participantProfileForm(state.user)); return; }
     if (button.hasAttribute('data-password-editor')) { openModal(state.user.has_password === false ? 'Buat kata sandi' : 'Ganti kata sandi', participantPasswordForm(state.user)); return; }
+    if (button.dataset.mapZoom) { attendanceMap?.zoomBy(Number(button.dataset.mapZoom)); return; }
+    if (button.hasAttribute('data-refresh-dashboard')) { run(button, () => renderTab()); return; }
     if (button.dataset.mapCenter) { if (button.dataset.mapCenter === 'device') attendanceMap?.centerDevice(); else attendanceMap?.centerOffice(); return; }
     if (button.hasAttribute('data-history-ledger')) { openModal('Catatan presensi bulanan', table(['Tanggal', 'Masuk', 'Pulang', 'Status'], (state.historyRecords ?? []).map(r => [e(dateLabel(r.tanggal)), e(timeWib(r.jam_masuk)), e(timeWib(r.jam_pulang)), badge(r.status)]))); return; }
     if (button.dataset.historyMonth) {
@@ -552,6 +603,11 @@ document.addEventListener('click', event => {
         state.filters.history.selected = day.date;
         document.querySelectorAll('[data-history-day]').forEach(item => { const selected = item.dataset.historyDay === day.date; item.classList.toggle('is-selected', selected); item.setAttribute('aria-pressed', String(selected)); });
         openModal('Detail presensi', historyDayDetail(day)); return;
+    }
+    if (button.hasAttribute('data-request-preview')) {
+        const row = state.requestRows?.[Number(button.dataset.requestPreview)];
+        if (row) openModal('Detail pengajuan', requestCard(row, row.kind, state.user.role === 'admin'));
+        return;
     }
     if (button.dataset.requestView) {
         state.filters.requests = { view: button.dataset.requestView, kind: button.dataset.requestView === 'history' ? '' : 'izin', status: button.dataset.requestView === 'history' ? '' : state.user.role === 'admin' ? 'menunggu' : '' };
@@ -616,7 +672,7 @@ document.addEventListener('submit', event => {
                 await finishGoogle(pendingGoogleCredential, values.existing_password); return;
             case 'profile': {
                 const data = await api('PATCH', 'me', { body: values }); state.user = data.user;
-                $('#greeting').textContent = `Halo, ${data.user.nama_lengkap}`; $('#account-name').textContent = data.user.nama_lengkap; closeModal(); notify('Profil berhasil diperbarui.'); await renderTab(); return;
+                setGreeting(); $('#account-name').textContent = data.user.nama_lengkap; closeModal(); notify('Profil berhasil diperbarui.'); await renderTab(); return;
             }
             case 'password':
                 if (values.new_password !== values.confirmation) throw new Error('Konfirmasi kata sandi baru tidak cocok.');
@@ -721,6 +777,7 @@ function applyFilter(form) {
     form.requestSubmit();
 }
 document.addEventListener('change', event => {
+    if (event.target.matches('[data-report-sheet-picker]')) { selectReportSheet(Number(event.target.value)); return; }
     const form = event.target.closest('form[data-filter]');
     if (form) { clearTimeout(filterTimer); applyFilter(form); }
 });

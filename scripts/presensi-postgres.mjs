@@ -44,7 +44,7 @@ try {
         if (!applied.has(name)) pending.push(name);
         else if (applied.get(name) !== createHash('sha256').update(sql).digest('hex')) throw new Error(`Checksum migrasi ${name} tidak cocok; pemeriksaan dihentikan.`);
     }
-    if (pending.some(name => !['003_google_identity.sql', '004_google_password_compatibility.sql'].includes(name))) throw new Error('Migrasi dasar backend belum lengkap. Periksa database yang dipilih sebelum melanjutkan.');
+    if (pending.some(name => !['003_google_identity.sql', '004_google_password_compatibility.sql', '005_wfh.sql'].includes(name))) throw new Error('Migrasi dasar backend belum lengkap. Periksa database yang dipilih sebelum melanjutkan.');
     if (args.has('--migrate')) {
         const changed = await migrate(database);
         console.log(changed.length ? `Migrasi selesai: ${changed.join(', ')}` : 'Migrasi Google sudah diterapkan.');

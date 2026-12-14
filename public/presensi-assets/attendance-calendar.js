@@ -24,6 +24,7 @@ export function attendanceCalendar(period, attendance = [], leaves = [], holiday
         const leave = leaves.find(r => r.status_persetujuan === 'disetujui' && String(r.tanggal_mulai).slice(0, 10) <= date && String(r.tanggal_selesai).slice(0, 10) >= date);
         let status = 'belum';
         if (row?.status === 'dispensasi' || row?.status === 'dinas_luar') status = 'dispensasi';
+        else if (row?.mode === 'wfh') status = 'hadir';
         else if (row?.jam_masuk) status = row.status === 'terlambat' ? 'terlambat' : 'hadir';
         else if (row && ['izin', 'sakit', 'alpha'].includes(row.status)) status = row.status;
         else if (leave) status = leave.jenis === 'sakit' ? 'sakit' : 'izin';
@@ -34,7 +35,7 @@ export function attendanceCalendar(period, attendance = [], leaves = [], holiday
             if (status === 'terlambat') stats.terlambat++;
             if (['izin', 'sakit'].includes(status)) stats.izin++;
         }
-        days.push({ date, day, weekend, holiday, attendance: row, leave, status, label });
+        days.push({ date, day, weekend, holiday, attendance: row, leave, status, label: row?.mode === 'wfh' ? 'Hadir (WFH)' : label });
     }
     return { days, stats, from, to, leading: (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7 };
 }

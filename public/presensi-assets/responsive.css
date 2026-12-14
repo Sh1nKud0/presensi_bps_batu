@@ -1,0 +1,431 @@
+@font-face { font-family: "Presensi Inter"; src: url("./fonts/InterVariable.woff2?v=4.1") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+/* Logical pixels follow AppText and GlassBottomNavigation on Android main.
+   The mobile content pane and navigation own separate rows, like Scaffold. */
+.presensi-page.reference-flow {
+  --ink: #191c20;
+  --muted: #444b55;
+  --app-primary: #1e40af;
+  --app-surface: #ffffff9e;
+  background: linear-gradient(135deg, #f8fafc, #f4f6f9 50%, #eef2f6);
+  font-size: 14px;
+  font-family: "Presensi Inter", Inter, sans-serif;
+  font-synthesis: none;
+}
+.presensi-page.reference-flow .page-title h2 { font-size: 24px; line-height: 1.4; letter-spacing: 0; }
+.presensi-page.reference-flow .calendar-arrow { min-width: 40px; min-height: 40px; }
+.presensi-page.reference-flow .calendar-day { padding: 4px; }
+
+/* Keep all six calendar rows and the four totals within a laptop viewport. */
+@media (min-width: 801px) {
+  .presensi-page.reference-flow[data-view=history] main {
+    padding-top: 16px;
+    padding-bottom: 12px;
+    min-height: 0;
+  }
+  .presensi-page.reference-flow[data-view=history] .sync-line { margin-bottom: 10px; }
+  .presensi-page.reference-flow .android-history { max-width: 980px; }
+  .presensi-page.reference-flow .android-history .page-title { margin-bottom: 12px; }
+  .presensi-page.reference-flow .android-history .calendar-period {
+    padding: 10px 16px;
+    margin-bottom: 12px;
+    border-radius: 24px;
+  }
+  .presensi-page.reference-flow .android-history .calendar-period h3 { font-size: 22px; line-height: 1.4; margin: 2px 0 0; }
+  .presensi-page.reference-flow .android-history .calendar-period span { font-size: 10px; }
+  .presensi-page.reference-flow .android-history .attendance-calendar { padding: 14px; border-radius: 24px; }
+  .presensi-page.reference-flow .android-history .calendar-weekdays { font-size: 12px; margin-bottom: 8px; }
+  .presensi-page.reference-flow .android-history .calendar-dates { gap: 4px; }
+  .presensi-page.reference-flow .android-history .calendar-day {
+    min-height: clamp(32px, calc((100dvh - 570px) / 6), 54px);
+    font-size: 14px;
+    padding: 2px;
+    line-height: 1.25;
+    gap: 2px;
+    border-radius: 10px;
+  }
+  .presensi-page.reference-flow .android-history .calendar-legend { margin-top: 10px; padding-top: 10px; gap: 8px 16px; font-size: 11px; }
+  .presensi-page.reference-flow .android-history .calendar-summary { grid-template-columns: repeat(4,minmax(0,1fr)); margin-top: 12px; gap: 10px; }
+  .presensi-page.reference-flow .android-history .calendar-stat { padding: 10px; gap: 9px; border-radius: 14px; }
+  .presensi-page.reference-flow .android-history .calendar-stat-icon { width: 34px; height: 36px; border-radius: 10px; }
+  .presensi-page.reference-flow .android-history .calendar-stat-icon svg { width: 18px; height: 18px; }
+  .presensi-page.reference-flow .android-history .calendar-stat h3 { font-size: 11px; margin: 0 0 4px; }
+  .presensi-page.reference-flow .android-history .calendar-stat strong { font-size: 20px; }
+  .presensi-page.reference-flow .android-history .calendar-stat small { font-size: 11px; }
+  .presensi-page.reference-flow .android-history .calendar-ledger-link { margin-top: 10px; font-size: 12px; }
+  .presensi-page.reference-flow[data-view=history] .page-footer { padding: 10px 0; }
+}
+
+@media (max-width: 800px) {
+  .presensi-page.reference-flow {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    font-size: 14px;
+  }
+  .presensi-page.reference-flow .presensi-topbar {
+    position: relative;
+    flex: 0 0 auto;
+    min-height: 60px;
+    padding: 8px 16px;
+    gap: 10px;
+    width: 100%; min-width: 0;
+  }
+  .presensi-page.reference-flow .brand { gap: 8px; min-width: 0; flex: 1; }
+  .presensi-page.reference-flow .brand span { min-width: 0; }
+  .presensi-page.reference-flow .brand strong { white-space: normal; }
+  .presensi-page.reference-flow .brand img { width: 38px; height: 38px; object-fit: contain; }
+  .presensi-page.reference-flow .presensi-topbar .brand strong { font-size: 17px; letter-spacing: -.4px; }
+  .presensi-page.reference-flow .presensi-topbar .brand small { font-size: 5px; letter-spacing: .6px; }
+  .presensi-page.reference-flow .header-actions { gap: 6px; }
+  .presensi-page.reference-flow .header-notification { width: 40px; height: 40px; }
+  .presensi-page.reference-flow .account-trigger { padding: 4px; min-height: 40px; }
+  .presensi-page.reference-flow .account-trigger>span:not(.account-avatar),
+  .presensi-page.reference-flow .account-chevron { display: none; }
+  .presensi-page.reference-flow main {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 12px 16px 0 !important;
+    overflow: hidden;
+  }
+  .presensi-page.reference-flow #workspace:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .presensi-page.reference-flow #content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    padding-bottom: 12px;
+    scroll-padding-block: 12px;
+  }
+  .presensi-page.reference-flow .workspace-sidebar {
+    position: static;
+    order: 3;
+    flex: 0 0 auto;
+    align-self: center;
+    width: 100%;
+    max-width: 560px;
+    margin: 8px 0 max(12px, env(safe-area-inset-bottom));
+    padding: 6px;
+    border-radius: 32px;
+    box-shadow: 0 4px 18px #29394c0d;
+    background: linear-gradient(135deg,#ffffffd9,#ffffff9e);
+  }
+  .presensi-page.reference-flow #tabs { gap: 0; }
+  .presensi-page.reference-flow #tabs button {
+    min-height: 62px;
+    padding: 7px 2px;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.3;
+    border: 1px solid transparent;
+    border-radius: 26px;
+  }
+  .presensi-page.reference-flow #tabs button.active { font-weight: 700; background: linear-gradient(135deg,#1e40af2e,#1e40af0f) !important; border-color: #1e40af1a; }
+  .presensi-page.reference-flow #tabs button svg { width: 23px; height: 23px; }
+  .presensi-page.reference-flow .sync-line { flex: 0 0 auto; margin: 0 0 8px; min-height: 24px; }
+  .presensi-page.reference-flow .sync-line .status-dot,
+  .presensi-page.reference-flow #sync-status { display: none; }
+  .presensi-page.reference-flow .sync-line { position: absolute; right: 16px; top: 15px; z-index: 31; }
+  .presensi-page.reference-flow .refresh-link { min-height: 30px; padding: 6px; }
+  .presensi-page.reference-flow .header-actions { margin-right: 30px; }
+  .presensi-page.reference-flow .notice { flex: 0 0 auto; padding: 10px; margin: 0 0 8px; font-size: 12px; max-height: 24dvh; overflow: auto; }
+  .presensi-page.reference-flow .page-title { margin-bottom: 16px; }
+  .presensi-page.reference-flow .page-title h2 { margin: 0; font-size: 20px; line-height: 1.4; font-weight: 600; letter-spacing: 0; }
+  .presensi-page.reference-flow .page-title p { font-size: 12px; line-height: 1.4; margin-top: 4px; }
+  .presensi-page.reference-flow .page-footer { display: none; }
+  .presensi-page.reference-flow[data-view=home] .workspace-heading { flex: 0 0 auto; margin-bottom: 16px; }
+  .presensi-page.reference-flow[data-view=home] .workspace-heading h1 { font-size: 20px; line-height: 1.4; margin: 0 0 8px; }
+  .presensi-page.reference-flow[data-view=home] .workspace-heading p { font-size: 14px; line-height: 1.5; margin: 0; }
+  .presensi-page.reference-flow .android-home .mobile-status-card { padding: 16px; border-radius: 24px; box-shadow: 0 8px 24px #273a5008; }
+  .presensi-page.reference-flow .android-home .mobile-status-card h2 { font-size: 12px; line-height: 1.3; margin: 0; }
+  .presensi-page.reference-flow .android-home .mobile-date { font-size: 20px; line-height: 1.4; margin: 16px 0; }
+  .presensi-page.reference-flow .android-home .mobile-status-grid { gap: 8px; }
+  .presensi-page.reference-flow .android-home .mobile-status-item { gap: 6px; }
+  .presensi-page.reference-flow .android-home .mobile-status-item strong { font-size: 20px; line-height: 1.4; }
+  .presensi-page.reference-flow .android-home .mobile-status-item span { font-size: 12px; }
+  .presensi-page.reference-flow .android-home .mobile-attendance-button { min-height: 64px; font-size: 20px; margin-top: 20px; border-radius: 20px; }
+  .presensi-page.reference-flow .android-home .mobile-reminder { font-size: 12px; padding: 16px; margin-top: 16px; border-radius: 16px; }
+  .presensi-page.reference-flow .android-home .mobile-reminder strong { font-size: 14px; }
+  .reminder-request-actions { gap: 8px; margin-top: 10px; }
+  .reminder-request-actions button { font-size: 12px; padding: 8px; }
+
+  /* Map, location feedback and the explicit submit action stay together. */
+  .presensi-page.reference-flow .android-attendance .page-title { margin-bottom: 12px; }
+  .presensi-page.reference-flow .android-attendance .page-title p { display: none; }
+  .presensi-page.reference-flow .attendance-request-toolbar { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; margin-bottom: 12px; }
+  .presensi-page.reference-flow .request-entry,
+  .presensi-page.reference-flow .request-entry:last-child { grid-column: auto; min-height: 44px; padding: 7px 5px; gap: 4px; border-radius: 12px; justify-content: center; }
+  .presensi-page.reference-flow .request-entry strong { font-size: 11px; line-height: 1.35; }
+  .presensi-page.reference-flow .request-entry small { display: none; }
+  .presensi-page.reference-flow .request-entry svg { width: 17px; height: 17px; }
+  .presensi-page.reference-flow .area-card { border-radius: 24px; }
+  .presensi-page.reference-flow .area-header { padding: 12px 16px; align-items: center; gap: 8px; }
+  .presensi-page.reference-flow .area-header h3 { font-size: 18px; line-height: 1.4; margin-bottom: 2px; }
+  .presensi-page.reference-flow .area-header p { font-size: 14px; line-height: 1.4; }
+  .presensi-page.reference-flow .area-state { font-size: 11px; padding: 7px 10px; white-space: normal; }
+  .presensi-page.reference-flow #attendance-live-map { height: clamp(140px,calc(100dvh - 550px),290px); }
+  .presensi-page.reference-flow .area-footer { padding: 12px 16px; }
+  .presensi-page.reference-flow .area-footer>div { gap: 3px; }
+  .presensi-page.reference-flow .area-footer span { font-size: 12px; }
+  .presensi-page.reference-flow .area-footer strong { font-size: 20px; }
+  .presensi-page.reference-flow .area-footer small { font-size: 11px; }
+  .presensi-page.reference-flow .area-footer .text-link { font-size: 14px; min-height: 44px; }
+  .presensi-page.reference-flow .attendance-send-panel { display: flex; flex-direction: column; margin-top: 12px; padding: 0; }
+  .presensi-page.reference-flow .attendance-send-panel .send-cta { order: -1; }
+  .presensi-page.reference-flow .attendance-send-panel .mobile-attendance-button { min-height: 52px; margin: 0; font-size: 16px; border-radius: 18px; }
+  .presensi-page.reference-flow .attendance-send-panel #attendance-block-reason { margin: 6px 0; font-size: 11px; line-height: 1.4; }
+  .presensi-page.reference-flow .attendance-send-panel #location-result { font-size: 12px; line-height: 1.4; margin: 4px 0; }
+  .presensi-page.reference-flow .attendance-send-panel .attendance-times { margin: 10px 0; padding-top: 10px; }
+
+  /* Android uses 13px dates, 54px cells, 10px stat labels and 16px values. */
+  .presensi-page.reference-flow .android-history .calendar-period { padding: 12px; border-radius: 24px; margin-bottom: 16px; }
+  .presensi-page.reference-flow .android-history .calendar-period h3 { font-size: 20px; line-height: 1.4; margin: 0; }
+  .presensi-page.reference-flow .android-history .calendar-period span { font-size: 10px; line-height: 1.3; }
+  .presensi-page.reference-flow .android-history .calendar-arrow { width: 40px; height: 40px; }
+  .presensi-page.reference-flow .android-history .attendance-calendar { padding: 12px; border-radius: 24px; }
+  .presensi-page.reference-flow .android-history .calendar-weekdays { font-size: 12px; margin-bottom: 8px; }
+  .presensi-page.reference-flow .android-history .calendar-weekdays,
+  .presensi-page.reference-flow .android-history .calendar-dates { column-gap: 2px; row-gap: 4px; }
+  .presensi-page.reference-flow .android-history .calendar-day { min-height: clamp(32px,calc((100dvh - 620px) / 6),54px); font-size: 13px; gap: 2px; border-radius: 9px; }
+  .presensi-page.reference-flow .android-history .calendar-dot { width: 6px; height: 6px; }
+  .presensi-page.reference-flow .android-history .calendar-legend { padding: 8px; margin: 8px 0 0; border: 0; border-radius: 8px; background: #f2f4f699; font-size: 11px; gap: 6px 10px; }
+  .presensi-page.reference-flow .android-history .calendar-legend>span { gap: 4px; }
+  .presensi-page.reference-flow .android-history .calendar-summary { margin-top: 16px; gap: 10px; }
+  .presensi-page.reference-flow .android-history .calendar-stat { padding: 8px 12px; border-radius: 14px; gap: 8px; min-width: 0; }
+  .presensi-page.reference-flow .android-history .calendar-stat-icon { width: 36px; height: 36px; border-radius: 10px; }
+  .presensi-page.reference-flow .android-history .calendar-stat-icon svg { width: 18px; height: 18px; }
+  .presensi-page.reference-flow .android-history .calendar-stat h3 { font-size: 10px; line-height: 1.3; margin-bottom: 4px; }
+  .presensi-page.reference-flow .android-history .calendar-stat strong { font-size: 16px; }
+  .presensi-page.reference-flow .android-history .calendar-stat small { font-size: 10px; }
+  .presensi-page.reference-flow .android-history .calendar-ledger-link { font-size: 12px; margin-top: 12px; min-height: 40px; }
+  .presensi-page.reference-flow .profile-page-title { flex-wrap: wrap; gap: 8px; }
+  .presensi-page.reference-flow .profile-request-shortcuts .button { min-height: 40px; font-size: 12px; padding: 8px 12px; }
+  .presensi-page.reference-flow .profile-identity { padding: 20px; border-radius: 24px; }
+  .presensi-page.reference-flow .profile-portrait { width: 88px; height: 88px; margin-bottom: 12px; }
+  .presensi-page.reference-flow .profile-portrait svg { width: 44px; height: 44px; }
+  .presensi-page.reference-flow .profile-identity h3 { font-size: 20px; line-height: 1.4; margin-bottom: 4px; }
+  .presensi-page.reference-flow .profile-identity p { font-size: 14px; line-height: 1.4; }
+  .presensi-page.reference-flow .profile-totals { gap: 12px; margin-top: 16px; }
+  .presensi-page.reference-flow .profile-totals section { padding: 16px; border-radius: 24px; }
+  .presensi-page.reference-flow .profile-totals h3 { font-size: 12px; gap: 6px; margin-bottom: 8px; }
+  .presensi-page.reference-flow .profile-totals strong { font-size: 32px; line-height: 1.25; }
+  .presensi-page.reference-flow .profile-totals small { font-size: 14px; }
+  .presensi-page.reference-flow .profile-menu { margin-top: 16px; border-radius: 24px; }
+  .presensi-page.reference-flow .profile-menu>h3 { padding: 8px 16px; font-size: 12px; }
+  .presensi-page.reference-flow .profile-action { min-height: 56px; padding: 16px; gap: 16px; }
+  .presensi-page.reference-flow .profile-action strong { font-size: 16px; line-height: 1.5; }
+  .presensi-page.reference-flow .profile-action small { font-size: 12px; }
+  .presensi-page.reference-flow .profile-action>svg { width: 24px; height: 24px; }
+  .presensi-page.reference-flow .requests-workspace { padding: 16px; }
+  .presensi-page.reference-flow .requests-workspace>.section-heading h2 { font-size: 20px; }
+  .presensi-page.reference-flow .request-summary-mobile { min-width: 0; }
+  .presensi-page.reference-flow dialog { max-height: calc(100dvh - 24px); max-width: calc(100vw - 24px); }
+  .presensi-page.reference-flow[data-theme=dark] { background: linear-gradient(135deg,#101216,#15181d,#1b2027); }
+  .presensi-page.reference-flow[data-theme=dark] .android-history .calendar-legend { background: #1b263699; }
+}
+
+@media (min-width: 801px) and (max-height: 820px) {
+  .presensi-page.reference-flow[data-view=history] .presensi-topbar { min-height: 76px; padding-block: 10px; }
+  .presensi-page.reference-flow[data-view=history] .workspace-sidebar { top: 76px; }
+  .presensi-page.reference-flow[data-view=history] main { padding-top: 8px; }
+  .presensi-page.reference-flow .android-history .page-title { margin-bottom: 8px; }
+  .presensi-page.reference-flow .android-history .calendar-period { padding-block: 8px; margin-bottom: 8px; }
+}@media (max-width: 800px) and (max-height: 850px) {
+  .presensi-page.reference-flow .android-history .page-title { margin-bottom: 12px; }
+  .presensi-page.reference-flow .android-history .calendar-period { padding: 8px 12px; margin-bottom: 12px; }
+  .presensi-page.reference-flow .android-history .attendance-calendar { padding: 10px; }
+  .presensi-page.reference-flow .android-history .calendar-dates { row-gap: 2px; }
+  .presensi-page.reference-flow .android-history .calendar-summary { margin-top: 12px; }
+}
+/* Shared typography is bundled so Android browsers and desktop use one face. */
+.brand-title-mobile { display: none; }
+.presensi-page.reference-flow .mobile-attendance-button,
+.presensi-page.reference-flow .button.primary { background: #1e40af; }
+.presensi-page.reference-flow .android-home .mobile-date,
+.presensi-page.reference-flow .android-home .mobile-status-item .work-time,
+.presensi-page.reference-flow .area-footer .text-link { color: #1e40af; }
+.presensi-page.reference-flow .android-home .mobile-status-item:nth-child(2)>svg { transform: none; }
+.presensi-page.reference-flow .android-home .mobile-status-item>svg { stroke-linecap: round; stroke-linejoin: round; }
+.presensi-page.reference-flow #tabs [data-tab=attendance]>svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.area-footer [data-locate] { display: inline-flex; align-items: center; gap: 8px; }
+.area-footer [data-locate] svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.map-extra-controls { top: 12px; right: 12px; gap: 0; padding: 6px; border: 1px solid #ffffffdb; border-radius: 24px; background: #f7f9fbe8; box-shadow: 0 3px 16px #202a3914; backdrop-filter: blur(12px); }
+.map-extra-controls button { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 16px; background: transparent; color: #444b55; font-size: 29px; line-height: 1; }
+.map-extra-controls button:hover { background: #1e40af12; }
+.map-extra-controls button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.office-map-marker { width: 40px; height: 40px; border-radius: 16px; border-color: white; background: #ffffff9e; }
+.office-map-marker svg { width: 24px; height: 24px; }
+.attendance-diagnostics { margin-top: 12px; font-size: 12px; color: var(--muted); }
+.attendance-diagnostics>summary { min-height: 40px; padding: 10px 0; cursor: pointer; color: #1e40af; }
+.presensi-page.reference-flow .attendance-send-panel { display: flex; flex-direction: column; }
+.presensi-page.reference-flow .attendance-send-panel .send-cta { order: -1; }
+.presensi-page.reference-flow[data-theme=dark] .map-extra-controls { background: #242930e8; border-color: #ffffff38; }
+.presensi-page.reference-flow[data-theme=dark] .map-extra-controls button { color: #e3e7ee; }
+.presensi-page.reference-flow[data-theme=dark] .attendance-diagnostics>summary { color: #aec6ff; }
+
+@media (max-width: 800px) {
+  /* The native app has a branded home header and a plain title on other tabs. */
+  .presensi-page.reference-flow:not([data-view=home]) .presensi-topbar { display: none; }
+  .presensi-page.reference-flow .sync-line { display: none; }
+  .presensi-page.reference-flow .presensi-topbar { padding: 16px; gap: 12px; background: transparent; border-bottom: 0; box-shadow: none; }
+  .presensi-page.reference-flow .presensi-topbar .brand { gap: 12px; }
+  .presensi-page.reference-flow .brand img { width: 40px; height: 40px; }
+  .presensi-page.reference-flow .presensi-topbar .brand strong { font-size: 20px; line-height: 1.4; letter-spacing: 0; font-weight: 700; }
+  .presensi-page.reference-flow .brand-title-default,
+  .presensi-page.reference-flow .brand small { display: none; }
+  .presensi-page.reference-flow .brand-title-mobile { display: block; }
+  .presensi-page.reference-flow .header-actions { margin-right: 0; flex: 0 0 auto; }
+  .presensi-page.reference-flow #account-menu { display: none; }
+  .presensi-page.reference-flow .header-notification { border: 0; background: transparent; width: 40px; height: 40px; }
+  .presensi-page.reference-flow .header-notification svg { width: 25px; height: 25px; }
+  .presensi-page.reference-flow main { padding-top: 16px !important; }
+  .presensi-page.reference-flow[data-view=home] main { padding-top: 0 !important; }
+  .presensi-page.reference-flow[data-view=home] .workspace-heading { margin-bottom: 24px; }
+  .presensi-page.reference-flow[data-view=home] .workspace-heading h1 { font-size: 16px; font-weight: 400; line-height: 1.5; letter-spacing: 0; margin-bottom: 8px; }
+  .presensi-page.reference-flow[data-view=home] .workspace-heading h1 strong { font-weight: 700; color: #1e40af; }
+  .presensi-page.reference-flow[data-view=home] .workspace-heading p { font-size: 14px; line-height: 1.5; }
+  .presensi-page.reference-flow .android-home .mobile-status-card { padding: 16px; background: linear-gradient(135deg,#ffffff9e,#ffffff52); border-radius: 24px; }
+  .presensi-page.reference-flow .android-home .mobile-status-card h2 { font-size: 12px; line-height: 1.3; font-weight: 600; letter-spacing: .6px; }
+  .presensi-page.reference-flow .android-home .mobile-date { margin: 8px 0 16px; font-size: 20px; font-weight: 700; letter-spacing: 0; }
+  .presensi-page.reference-flow .android-home .mobile-status-item { gap: 4px; }
+  .presensi-page.reference-flow .android-home .mobile-status-item>svg { width: 22px; height: 22px; }
+  .presensi-page.reference-flow .android-home .mobile-status-item strong { font-size: 20px; font-weight: 600; }
+  .presensi-page.reference-flow .android-home .mobile-status-item span { font-size: 11px; font-weight: 600; letter-spacing: .3px; }
+  .presensi-page.reference-flow .android-home .mobile-attendance-button { margin-top: 24px; min-height: 64px; border-radius: 20px; font-size: 20px; font-weight: 600; gap: 12px; }
+  .presensi-page.reference-flow .android-home .mobile-attendance-button>svg { width: 24px; height: 24px; }
+  .presensi-page.reference-flow .android-home .mobile-cancel { min-height: 44px; padding: 12px; font-size: 14px; border-radius: 18px; }
+  .presensi-page.reference-flow .android-home .mobile-block-reason { margin: 12px 0; font-size: 12px; line-height: 1.4; }
+  .presensi-page.reference-flow .android-attendance .area-card { background: linear-gradient(135deg,#ffffff9e,#ffffff52); }
+  .presensi-page.reference-flow .area-header { padding: 16px; }
+  .presensi-page.reference-flow .area-header h3 { font-size: 18px; font-weight: 600; }
+  .presensi-page.reference-flow .area-footer { padding: 16px; }
+  .presensi-page.reference-flow .area-footer strong { font-size: 20px; font-weight: 600; }
+  .presensi-page.reference-flow .area-footer [data-locate] { font-size: 14px; font-weight: 600; }
+  .presensi-page.reference-flow #attendance-live-map { height: clamp(160px,calc(100dvh - 480px),290px); }
+  .presensi-page.reference-flow .attendance-send-panel { margin-top: 20px; }
+  .presensi-page.reference-flow .attendance-send-panel .mobile-attendance-button { font-size: 16px; font-weight: 600; }
+  .presensi-page.reference-flow .attendance-diagnostics { margin-top: 4px; }
+  .presensi-page.reference-flow .workspace-sidebar { background: linear-gradient(135deg,#ffffff9e,#ffffff52); border: 1px solid #ffffffd9; }
+  .presensi-page.reference-flow #tabs button { color: #444b55; }
+  .presensi-page.reference-flow #tabs button.active { color: #1e40af !important; }
+  .presensi-page.reference-flow #tabs [data-tab=home].active svg { fill: currentColor; }
+  .presensi-page.reference-flow[data-theme=dark] .android-home .mobile-status-card,
+  .presensi-page.reference-flow[data-theme=dark] .android-attendance .area-card,
+  .presensi-page.reference-flow[data-theme=dark] .workspace-sidebar { background: linear-gradient(135deg,#242930d6,#242930ad); }
+  .presensi-page.reference-flow[data-theme=dark] .workspace-heading h1 strong { color: #aec6ff; }
+}
+
+@media (max-width: 800px) {
+  .presensi-page.reference-flow[data-theme=dark] #tabs button { color: #bdc5d2; }
+  .presensi-page.reference-flow[data-theme=dark] #tabs button.active { color: #aec6ff !important; }
+  .presensi-page.reference-flow[data-theme=dark] .android-home .mobile-date,
+  .presensi-page.reference-flow[data-theme=dark] .android-home .mobile-status-item .work-time { color: #aec6ff; }
+}
+/* One theme for administrators and participants; retain the original admin bar. */
+.presensi-page.reference-flow {
+  --app-primary: #098b75;
+  --nav-active: linear-gradient(110deg,#098b75,#229d9e);
+  --accent-soft: #e0f2eb;
+  --app-surface: #ffffffb8;
+  background: linear-gradient(135deg,#f8fbfa,#f2f7f6 50%,#edf5f6);
+}
+.presensi-page.reference-flow .presensi-topbar { background: #f8fbfae8; border-color: #dce9e7; }
+.presensi-page.reference-flow .workspace-sidebar { background: linear-gradient(165deg,#f0faf5,#ecf5f7); border-color: #dce9e7; }
+.presensi-page.reference-flow #tabs button.active {
+  background: var(--nav-active) !important;
+  color: #fff !important;
+  border-color: transparent;
+  box-shadow: 0 6px 15px #168e7726 !important;
+}
+.presensi-page.reference-flow #tabs button:hover:not(.active) { background: #deeee8; color: #126f60; }
+.presensi-page.reference-flow .button.primary,
+.presensi-page.reference-flow .mobile-attendance-button { background: var(--nav-active); color: #fff; box-shadow: 0 5px 13px #168e7720; }
+.presensi-page.reference-flow .mobile-attendance-button:disabled { background: #d1dedb; color: #6b7f7c; box-shadow: none; }
+.presensi-page.reference-flow .account-avatar { background: var(--accent-soft); color: #098b75; }
+.presensi-page.reference-flow .text-link,
+.presensi-page.reference-flow .attendance-diagnostics>summary,
+.presensi-page.reference-flow .android-home .mobile-date,
+.presensi-page.reference-flow .android-home .mobile-status-item .work-time,
+.presensi-page.reference-flow .area-footer .text-link { color: #087b68; }
+.presensi-page.reference-flow[data-view=home] .workspace-heading h1 strong { color: #087b68; }
+.presensi-page.reference-flow .request-entry { color: #087b68; border-color: #c2ded5; }
+.presensi-page.reference-flow .request-entry:hover { background: #e8f5ef; border-color: #79bbab; }
+.presensi-page.reference-flow .android-history .calendar-day.is-selected { background: #098b75; color: #fff; }
+.presensi-page.reference-flow .profile-portrait { color: #087b68; background: #d9eee6; }
+.presensi-page.reference-flow .profile-action>svg { stroke: #087b68; }
+.presensi-page.reference-flow .profile-action[aria-checked=true] .theme-switch { background: #098b75; border-color: #098b75; }
+.presensi-page.reference-flow.admin-dashboard { font-size: 14px; }
+.presensi-page.reference-flow.admin-dashboard .card { border-radius: 24px; border: 1px solid #ffffffed; background: var(--app-surface); }
+.presensi-page.reference-flow.admin-dashboard h2 { font-size: 22px; line-height: 1.4; letter-spacing: 0; }
+.presensi-page.reference-flow.admin-dashboard .workspace-heading h1 { font-size: 28px; letter-spacing: -.5px; }
+.presensi-page.reference-flow.admin-dashboard .workspace-heading p { font-size: 14px; }
+.presensi-page.reference-flow.admin-dashboard .stat { border-radius: 20px; background: var(--app-surface); }
+.presensi-page.reference-flow.admin-dashboard input,
+.presensi-page.reference-flow.admin-dashboard select,
+.presensi-page.reference-flow.admin-dashboard textarea { border-radius: 14px; font-size: 14px; }
+.presensi-page.reference-flow.admin-dashboard table { font-size: 13px; }
+.presensi-page.reference-flow.admin-dashboard .button { border-radius: 14px; font-size: 13px; }
+.presensi-page.reference-flow[data-theme=dark] { --nav-active: linear-gradient(110deg,#098b75,#229d9e); --accent-soft: #234b43; }
+.presensi-page.reference-flow[data-theme=dark] .account-avatar { color: #8bd9c7; }
+.presensi-page.reference-flow[data-theme=dark] .text-link,
+.presensi-page.reference-flow[data-theme=dark] .attendance-diagnostics>summary,
+.presensi-page.reference-flow[data-theme=dark] .android-home .mobile-date,
+.presensi-page.reference-flow[data-theme=dark] .android-home .mobile-status-item .work-time,
+.presensi-page.reference-flow[data-theme=dark] .area-footer .text-link { color: #8bd9c7 !important; }
+.presensi-page.reference-flow[data-theme=dark] .profile-action>svg { stroke: #8bd9c7; }
+.presensi-page.reference-flow[data-theme=dark] .request-entry { color: #b5eedf; border-color: #456a61; background: #253c36; }
+.presensi-page.reference-flow[data-theme=dark] .profile-portrait { background: #234b43; color: #8bd9c7; }
+.presensi-page.reference-flow[data-theme=dark] .mobile-attendance-button:disabled { background: #354743; color: #a4b8b3; }
+.presensi-page.reference-flow[data-theme=dark].admin-dashboard .card,
+.presensi-page.reference-flow[data-theme=dark].admin-dashboard .stat { background: var(--app-surface); border-color: #3b4a5a; }
+
+@media (max-width: 800px) {
+  .presensi-page.reference-flow .workspace-sidebar { background: linear-gradient(165deg,#f0faf5ed,#ecf5f7ed); border-color: #ffffffd9; }
+  .presensi-page.reference-flow[data-view=home] .workspace-heading h1 strong { color: #087b68; }
+  .presensi-page.reference-flow .android-home .mobile-date,
+  .presensi-page.reference-flow .android-home .mobile-status-item .work-time,
+  .presensi-page.reference-flow .area-footer .text-link { color: #087b68; }
+  .presensi-page.reference-flow .profile-action>svg { stroke: #087b68; }
+  .presensi-page.reference-flow.admin-dashboard .presensi-topbar { display: flex; padding: 10px 16px; min-height: 64px; }
+  .presensi-page.reference-flow.admin-dashboard .brand-title-mobile { display: none; }
+  .presensi-page.reference-flow.admin-dashboard .brand-title-default { display: block; }
+  .presensi-page.reference-flow.admin-dashboard .presensi-topbar .brand strong { font-size: 18px; }
+  .presensi-page.reference-flow.admin-dashboard #account-menu { display: block; }
+  .presensi-page.reference-flow.admin-dashboard .header-notification { background: #e9f3ee; }
+  .presensi-page.reference-flow.admin-dashboard .header-actions { gap: 6px; }
+  .presensi-page.reference-flow.admin-dashboard main { padding-top: 12px !important; }
+  .presensi-page.reference-flow.admin-dashboard #tabs { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 4px; }
+  .presensi-page.reference-flow.admin-dashboard #tabs button { min-height: 48px; padding: 5px 3px; font-size: 11px; gap: 3px; border-radius: 18px; }
+  .presensi-page.reference-flow.admin-dashboard #tabs button svg { width: 20px; height: 20px; }
+  .presensi-page.reference-flow.admin-dashboard .workspace-sidebar { padding: 6px; border-radius: 26px; }
+  .presensi-page.reference-flow.admin-dashboard .workspace-heading { margin-bottom: 12px; }
+  .presensi-page.reference-flow.admin-dashboard .workspace-heading h1 { font-size: 20px; }
+  .presensi-page.reference-flow.admin-dashboard .workspace-heading p { font-size: 12px; margin-bottom: 0; }
+  .presensi-page.reference-flow.admin-dashboard .card { padding: 16px; border-radius: 20px; }
+  .presensi-page.reference-flow.admin-dashboard h2 { font-size: 20px; }
+  .presensi-page.reference-flow.admin-dashboard .stats { gap: 10px; grid-template-columns: repeat(2,minmax(0,1fr)); margin-bottom: 16px; }
+  .presensi-page.reference-flow.admin-dashboard .stat { padding: 14px; min-width: 0; }
+  .presensi-page.reference-flow.admin-dashboard .stat strong { font-size: 24px; }
+  .presensi-page.reference-flow.admin-dashboard .stat small { font-size: 10px; }
+  .presensi-page.reference-flow.admin-dashboard .section-heading { flex-wrap: wrap; gap: 10px; }
+  .presensi-page.reference-flow.admin-dashboard .filters { gap: 10px; grid-template-columns: 1fr; }
+  .presensi-page.reference-flow.admin-dashboard label { min-width: 0; }
+  .presensi-page.reference-flow.admin-dashboard .notification-popover { top: 64px; max-height: calc(100dvh - 210px); overflow-y: auto; }
+  .presensi-page.reference-flow[data-theme=dark] .workspace-sidebar { background: linear-gradient(165deg,#203630,#1e3235); border-color: #3c554e; }
+  .presensi-page.reference-flow[data-theme=dark] #tabs button.active { color: #fff !important; }
+  .presensi-page.reference-flow[data-theme=dark][data-view=home] .workspace-heading h1 strong { color: #8bd9c7; }
+}
+

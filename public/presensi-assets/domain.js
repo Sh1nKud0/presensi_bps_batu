@@ -37,6 +37,7 @@ export function dailyStatuses(day, participants, attendance, leaves, supplementa
     for (const row of attendance) {
         if (row.tanggal.slice(0, 10) !== day) continue;
         if (!row.jam_masuk && ['izin', 'sakit'].includes(row.status)) statuses.set(row.user_id, { label: row.status === 'sakit' ? 'Sakit disetujui' : 'Izin disetujui', status: row.status });
+        else if (row.mode === 'wfh') statuses.set(row.user_id, { label: 'Hadir (WFH)', status: 'hadir', attendance: row });
         else if (row.jam_masuk || !statuses.has(row.user_id)) statuses.set(row.user_id, { label: row.status, status: row.status, attendance: row });
     }
     return participants.map(profile => ({ profile, ...(statuses.get(profile.id) ?? { label: 'Belum tercatat', status: 'belum' }) }));

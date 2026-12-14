@@ -1,4 +1,4 @@
-import { OFFICE_LOCATION, distanceMeters } from './domain.js?v=20261029-gps170-r1';
+import { OFFICE_LOCATION, distanceMeters } from './domain.js?v=20261214-wfh';
 
 function positionError(code) {
     return new Error(({ 1: 'Izin lokasi ditolak. Izinkan akses lokasi untuk situs ini pada pengaturan peramban.',

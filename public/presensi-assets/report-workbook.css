@@ -1,0 +1,53 @@
+/* Report workbook: one dropdown to select the visible table. */
+.presensi-page.reference-flow .report-workbook { display: flex; flex-direction: column; height: clamp(420px,calc(100dvh - 220px),800px); min-width: 0; padding: 22px; overflow: hidden; }
+.report-workbook .report-heading { flex: 0 0 auto; margin-bottom: 16px; gap: 12px; }
+.report-workbook .report-heading h2 { margin-bottom: 4px; }
+.report-workbook .report-heading p { margin: 0; font-size: 11px; }
+.report-workbook .report-heading .button { white-space: nowrap; min-height: 42px; }
+.report-tools { display: grid; grid-template-columns: minmax(160px,220px) minmax(0,1fr); gap: 16px; align-items: end; margin-bottom: 16px; flex: 0 0 auto; }
+.report-tools .filters { display: block; margin: 0; padding: 0; }
+.report-tools label { display: flex; flex-direction: column; min-width: 0; margin: 0; font-size: 12px; gap: 7px; }
+.report-tools select,.report-tools input { width: 100%; min-width: 0; min-height: 42px; font-size: 13px; padding: 9px 12px; }
+.report-sheet-panel { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; min-width: 0; border: 1px solid #d6e5df; border-radius: 14px; overflow: hidden; background: #fff9; }
+.report-sheet-caption { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 1px solid #d6e5df; flex: 0 0 auto; font-size: 12px; background: #f0f7f3; }
+.report-sheet-caption strong { overflow-wrap: anywhere; }
+.report-sheet-caption span { color: var(--muted); font-size: 11px; text-align: right; }
+.report-sheet-panel .table-wrap { flex: 1 1 auto; min-height: 0; margin: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; border: 0; border-radius: 0; }
+.report-sheet-panel table { border-collapse: separate; border-spacing: 0; min-width: 880px; width: 100%; }
+.report-sheet-panel th { position: sticky; top: 0; z-index: 2; background: #edf5f1; color: #426b60; font-size: 11px; text-align: left; white-space: nowrap; }
+.report-sheet-panel td,.report-sheet-panel th { padding: 10px 12px !important; border-right: 1px solid #e6eee9; border-bottom: 1px solid #e0eae5; }
+.report-sheet-panel td { font-size: 12px; }
+.report-sheet-panel td:first-child,.report-sheet-panel th:first-child { position: sticky; left: 0; min-width: 145px; max-width: 240px; background: #f9fcfa; z-index: 1; border-right: 1px solid #cbded4; }
+.report-sheet-panel th:first-child { z-index: 3; background: #edf5f1; }
+.report-sheet-panel tr:hover td { background: #edf8f2; }
+.report-sheet-panel .empty-state { flex: 1 1 auto; min-height: 0; padding: 22px; }
+.report-count-note { font-size: 10px; line-height: 1.4; margin: 10px 0 0; color: var(--muted); flex: 0 0 auto; }
+.presensi-page.reference-flow[data-theme=dark] .report-sheet-panel { border-color: #40594f; background: #202d29; }
+.presensi-page.reference-flow[data-theme=dark] .report-sheet-caption { background: #20362f; color: #bbd8ca; border-color: #40594f; }
+.presensi-page.reference-flow[data-theme=dark] .report-sheet-panel td { border-color: #354c42; }
+.presensi-page.reference-flow[data-theme=dark] .report-sheet-panel td:first-child { background: #263a31; }
+.presensi-page.reference-flow[data-theme=dark] .report-sheet-panel th { background: #2a4236; color: #c7e1d3; border-color: #40594f; }
+.presensi-page.reference-flow[data-theme=dark] .report-sheet-panel tr:hover td { background: #2d4a3d; }
+@media (min-width: 801px) {
+  .presensi-page.reference-flow[data-view=report] main { padding-top: 14px; padding-bottom: 12px; min-height: 0; }
+  .presensi-page.reference-flow[data-view=report] .sync-line { margin: 0 0 12px; }
+  .presensi-page.reference-flow[data-view=report] .page-footer { padding: 10px 0; }
+}
+@media (min-width: 801px) and (max-height: 820px) {
+  .presensi-page.reference-flow[data-view=report] .presensi-topbar { min-height: 76px; padding-block: 10px; }
+  .presensi-page.reference-flow[data-view=report] .workspace-sidebar { top: 76px; }
+  .presensi-page.reference-flow .report-workbook { height: calc(100dvh - 190px); }
+}
+@media (max-width: 800px) {
+  .presensi-page.reference-flow.admin-dashboard .report-workbook { padding: 14px; height: calc(100dvh - 220px); min-height: 360px; border-radius: 20px; }
+  .report-workbook .report-heading { flex-wrap: nowrap !important; align-items: start; margin-bottom: 12px; }
+  .presensi-page.reference-flow.admin-dashboard .report-heading h2 { font-size: 18px; }
+  .report-workbook .report-heading p { font-size: 10px; }
+  .report-workbook .report-heading .button { min-height: 40px; padding: 8px; font-size: 11px; }
+  .report-tools { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; margin-bottom: 12px; }
+  .report-tools label { font-size: 11px; }
+  .report-tools input,.report-tools select { font-size: 12px; padding: 8px; }
+  .report-sheet-caption { padding: 10px; font-size: 11px; }
+  .report-sheet-caption span { font-size: 10px; }
+  .report-count-note { font-size: 9px; }
+}

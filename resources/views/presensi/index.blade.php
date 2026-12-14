@@ -13,11 +13,13 @@
     <link rel="stylesheet" href="{{ asset('presensi-assets/workspace.css') }}?v={{ filemtime(public_path('presensi-assets/workspace.css')) }}">
     <link rel="stylesheet" href="{{ asset('presensi-assets/vendor/leaflet/leaflet.css') }}?v=1.9.4">
     <link rel="stylesheet" href="{{ asset('presensi-assets/android-flow.css') }}?v={{ filemtime(public_path('presensi-assets/android-flow.css')) }}">
+    <link rel="stylesheet" href="{{ asset('presensi-assets/responsive.css') }}?v={{ filemtime(public_path('presensi-assets/responsive.css')) }}">
+    <link rel="stylesheet" href="{{ asset('presensi-assets/report-workbook.css') }}?v={{ filemtime(public_path('presensi-assets/report-workbook.css')) }}">
     <script type="module" src="{{ asset('presensi-assets/app.js') }}?v={{ filemtime(public_path('presensi-assets/app.js')) }}"></script>
 </head>
 <body class="presensi-page auth-screen" data-auth-mode="{{ $authMode }}" data-local-test="{{ config('presensi.local_test') ? 'true' : 'false' }}">
     <header class="topbar presensi-topbar">
-        <a href="{{ $presensiHome }}" class="brand"><img src="{{ asset('images/logo-bps.png') }}" alt="Logo BPS"><span><strong>Presensi Magang</strong><small>BADAN PUSAT STATISTIK KOTA BATU</small></span></a>
+        <a href="{{ $presensiHome }}" class="brand"><img src="{{ asset('images/logo-bps.png') }}" alt="Logo BPS"><span><strong><span class="brand-title-default">Presensi Magang</span><span class="brand-title-mobile">Presensi Magang<br>BPS Kota Batu</span></strong><small>BADAN PUSAT STATISTIK KOTA BATU</small></span></a>
         <span class="header-label" id="header-label"><span class="status-dot"></span>Sistem Presensi Magang</span>
         <div class="header-actions" id="header-actions" hidden>
         <button type="button" class="header-notification" id="header-notification" data-tab="notifications" aria-label="Notifikasi" title="Notifikasi"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 20h4"/></svg><span class="notification-dot" id="header-notification-dot" hidden></span></button>
@@ -68,7 +70,7 @@
         </section>
         <section id="workspace" hidden>
             <div class="workspace-heading"><div><span class="eyebrow">PRESENSI BPS KOTA BATU</span><h1 id="greeting">Selamat datang</h1><p class="muted" id="workspace-subtitle">Kelola kehadiran dan aktivitas magang Anda.</p></div></div>
-            <div class="sync-line"><span class="status-dot"></span><span id="sync-status" role="status" aria-live="polite">{{ config('presensi.local_test') ? 'Data uji disimpan di komputer ini.' : 'Data mengikuti akun presensi Android Anda.' }}</span><button type="button" class="refresh-link" id="refresh"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.5 9a7 7 0 0 1 12-2L20 12M4 12l2.5 5a7 7 0 0 0 12-2"/></svg>Perbarui</button></div>
+            <div class="sync-line"><span class="status-dot"></span><span id="sync-status" role="status" aria-live="polite">Memuat data presensi…</span></div>
             <aside class="workspace-sidebar"><div class="sidebar-caption">RUANG MAGANG</div><nav id="tabs" class="tabs" aria-label="Menu presensi"></nav></aside>
             <div id="content" aria-live="polite"></div>
         </section>

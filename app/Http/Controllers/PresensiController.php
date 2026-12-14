@@ -190,8 +190,8 @@ class PresensiController extends Controller
         }
 
         return match ($method) {
-            'GET' => (bool) preg_match('~^(?:(?:admin/)?requests/(?:izin|susulan|pembatalan)|files/'.self::UUID.')$~D', $path),
-            'POST' => (bool) preg_match('~^(?:requests/(?:izin|susulan|pembatalan)|admin/requests/(?:izin|susulan|pembatalan)/'.self::UUID.'/decision)$~D', $path),
+            'GET' => (bool) preg_match('~^(?:(?:admin/)?requests/(?:izin|susulan|pembatalan|wfh)|files/'.self::UUID.')$~D', $path),
+            'POST' => (bool) preg_match('~^(?:requests/(?:izin|susulan|pembatalan|wfh)|admin/requests/(?:izin|susulan|pembatalan|wfh)/'.self::UUID.'/decision)$~D', $path),
             'DELETE' => (bool) preg_match('~^admin/holidays/'.self::UUID.'$~D', $path),
             default => false,
         };

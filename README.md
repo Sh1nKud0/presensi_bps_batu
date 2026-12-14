@@ -103,7 +103,7 @@ Jangan memasukkan password PostgreSQL atau SSH ke Flutter.
 5. Periksa profil, riwayat, dashboard admin dan ekspor. Untuk alur persetujuan,
    ajukan izin/susulan dengan foto kamera/galeri dari akun peserta uji, proses dari
    admin, lalu periksa hasil/notifikasi pada peserta. Presensi GPS tetap hanya di
-   lokasi kantor, dengan lokasi segar dan akurasi maksimal 50 meter.
+   lokasi kantor, dengan lokasi segar dan akurasi maksimal 170 meter.
 
 Alternatif emulator Android: gunakan
 `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:5010`.

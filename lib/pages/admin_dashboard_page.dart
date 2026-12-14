@@ -1,5 +1,6 @@
 import '../widgets/evidence_image.dart';
 import 'pembatalan_pulang_page.dart';
+import 'wfh_page.dart';
 
 import 'dart:io';
 import 'dart:async';
@@ -22,7 +23,7 @@ import '../widgets/admin_request_history_tab.dart';
 class AdminDashboardPage extends StatefulWidget {
   final int initialTab;
   const AdminDashboardPage({super.key, this.initialTab = 0})
-    : assert(initialTab >= 0 && initialTab < 7);
+    : assert(initialTab >= 0 && initialTab < 8);
 
   @override
   State<AdminDashboardPage> createState() => _AdminDashboardPageState();
@@ -61,7 +62,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
     WidgetsBinding.instance.addObserver(this);
     _startRefreshTimer();
     _tabController = TabController(
-      length: 7,
+      length: 8,
       vsync: this,
       initialIndex: widget.initialTab,
     );
@@ -529,6 +530,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
             Tab(text: 'Hari Libur'),
             Tab(text: 'Pembatalan Pulang'),
             Tab(text: 'Riwayat Pengajuan'),
+            Tab(text: 'Approval WFH'),
           ],
         ),
       ),
@@ -555,6 +557,13 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
                 _buildTabHariLibur(),
                 const PembatalanPulangContent(isAdmin: true),
                 AdminRequestHistoryTab(revision: _historyRevision),
+                WfhContent(
+                  isAdmin: true,
+                  onDecided: () {
+                    _ambilDataHariIni(silent: true);
+                    _ambilRekapSemua();
+                  },
+                ),
               ],
             ),
           ),
@@ -743,6 +752,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
 
     label = statusPresensi(item).toUpperCase();
     switch (label) {
+      case 'WFH':
+        bg = context.appColors.hadirBg;
+        text = context.appColors.hadirText;
       case 'DISPENSASI':
         bg = context.appColors.dispensasiBg;
         text = context.appColors.dispensasiText;
@@ -802,7 +814,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage>
             child: ListTile(
               title: Text(namaPeserta),
               subtitle: Text(
-                item['status'] == 'izin' || item['status'] == 'sakit'
+                item['mode'] == 'wfh' ||
+                        item['status'] == 'izin' ||
+                        item['status'] == 'sakit'
                     ? '${item['tanggal']}  |  ${statusPresensi(item)}'
                     : '${item['tanggal']}  |  Masuk: ${_formatJam(item['jam_masuk'])}  |  Pulang: ${_formatJam(item['jam_pulang'])}',
               ),

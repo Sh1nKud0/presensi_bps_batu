@@ -4,7 +4,7 @@ export function createMobileQueries(database) {
   return {
     async statistics(user) {
       const row = (await database.query(`SELECT
-        (SELECT count(*)::int FROM presensi.absensi WHERE user_id = $1 AND jam_masuk IS NOT NULL) AS hadir,
+        (SELECT count(*)::int FROM presensi.absensi WHERE user_id = $1 AND (jam_masuk IS NOT NULL OR mode = 'wfh')) AS hadir,
         (SELECT count(*)::int FROM presensi.izin WHERE user_id = $1 AND status_persetujuan = 'disetujui') AS izin`, [user.id])).rows[0];
       return row;
     },

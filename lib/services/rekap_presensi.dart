@@ -13,6 +13,7 @@ String jamRekap(dynamic value) {
 
 String statusPresensi(Map<String, dynamic> data) {
   final status = data['status'];
+  if (data['mode'] == 'wfh') return 'WFH';
   if (status == 'dispensasi' || status == 'dinas_luar') return 'Dispensasi';
   if (data['jam_masuk'] != null) {
     final jam = waktuWib(DateTime.parse(data['jam_masuk'].toString()));
@@ -55,7 +56,7 @@ class PesertaRekap {
 
   int jumlah(String status) =>
       hari.where((h) => h.dihitung && h.status == status).length;
-  int get hadir => jumlah('Hadir') + jumlah('Terlambat');
+  int get hadir => jumlah('Hadir') + jumlah('Terlambat') + jumlah('WFH');
   int get total =>
       hadir + jumlah('Izin') + jumlah('Sakit') + jumlah('Dispensasi');
 }
@@ -131,6 +132,7 @@ class RekapPresensi {
         final status =
             a != null &&
                 (a['jam_masuk'] != null ||
+                    a['mode'] == 'wfh' ||
                     [
                       'dispensasi',
                       'dinas_luar',

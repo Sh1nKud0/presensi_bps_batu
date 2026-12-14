@@ -66,7 +66,7 @@ test('API presensi, pengajuan, dan keputusan admin pada PostgreSQL', async t => 
 
   await t.test('validasi GPS menolak radius, akurasi, lokasi lama, dan payload jam buatan', async () => {
     assert.equal(distanceMeters(-7.8668, 112.5073), 0);
-    for (const change of [{ latitude: -7 }, { accuracy: 100 }, { is_mocked: true },
+    for (const change of [{ latitude: -7 }, { accuracy: 170.01 }, { is_mocked: true },
       { captured_at: '2026-10-07T23:00:00Z' }, { captured_at: '2026-10-08T01:00:00Z' },
       { latitude: 'NaN' }, { jam_masuk: '2000-01-01T00:00:00Z' }, { user_id: users.admin.id }]) {
       assert.equal((await api('regular', '/api/attendance/check-in', { ...point(), ...change })).status, 400);
@@ -75,12 +75,12 @@ test('API presensi, pengajuan, dan keputusan admin pada PostgreSQL', async t => 
   });
 
   await t.test('jam masuk memakai waktu server; tepat 07:30 hadir, sesudahnya terlambat', async () => {
-    const first = await api('regular', '/api/attendance/check-in', point());
+    const first = await api('regular', '/api/attendance/check-in', { ...point(), accuracy: 159 });
     assert.equal(first.status, 200);
     assert.equal(first.body.attendance.status, 'hadir');
     assert.equal(first.body.attendance.jam_masuk, new Date(fixedTime).toISOString());
     fixedTime = '2026-10-08T00:30:01Z';
-    const late = await api('late', '/api/attendance/check-in', point());
+    const late = await api('late', '/api/attendance/check-in', { ...point(), accuracy: 170 });
     assert.equal(late.status, 200);
     assert.equal(late.body.attendance.status, 'terlambat');
     assert.ok(locks.includes(users.regular.id));
@@ -94,7 +94,8 @@ test('API presensi, pengajuan, dan keputusan admin pada PostgreSQL', async t => 
     assert.equal((await api('regular', '/api/requests/izin', leave())).status, 409);
     assert.equal((await api('regular', '/api/requests/susulan', { ...correction('2026-10-08'), jam_masuk_diajukan: '07:00', jam_pulang_diajukan: null })).status, 409);
     fixedTime = '2026-10-08T05:00:00Z'; // pulang awal tetap boleh sesuai alur aplikasi.
-    assert.equal((await api('regular', '/api/attendance/check-out', point())).status, 200);
+    assert.equal((await api('regular', '/api/attendance/check-out', { ...point(), accuracy: 170.01 })).status, 400);
+    assert.equal((await api('regular', '/api/attendance/check-out', { ...point(), accuracy: 159 })).status, 200);
     assert.equal((await api('regular', '/api/attendance/check-out', point())).status, 409);
     assert.equal((await api('regular', '/api/attendance/today')).body.can_check_out, false);
   });

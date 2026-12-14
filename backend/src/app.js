@@ -81,9 +81,9 @@ export function createApp({ database, auth = createAuth(database), attendance = 
   };
   return createServer({ requestTimeout: 30000, headersTimeout: 10000 }, async (request, response) => {
     const path = request.url?.split('?')[0];
-    const decision = /^\/api\/admin\/requests\/(izin|susulan|pembatalan)\/([^/]+)\/decision$/.exec(path);
-    const adminRequestList = /^\/api\/admin\/requests\/(izin|susulan|pembatalan)$/.exec(path);
-    const requestList = /^\/api\/requests\/(izin|susulan|pembatalan)$/.exec(path);
+    const decision = /^\/api\/admin\/requests\/(izin|susulan|pembatalan|wfh)\/([^/]+)\/decision$/.exec(path);
+    const adminRequestList = /^\/api\/admin\/requests\/(izin|susulan|pembatalan|wfh)$/.exec(path);
+    const requestList = /^\/api\/requests\/(izin|susulan|pembatalan|wfh)$/.exec(path);
     const fileDownload = /^\/api\/files\/([^/]+)$/.exec(path);
     const holidayDelete = /^\/api\/admin\/holidays\/([^/]+)$/.exec(path);
     const route = decision ? 'decision' : adminRequestList ? 'adminRequestList' : requestList ? 'requestList'

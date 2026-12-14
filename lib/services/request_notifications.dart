@@ -118,6 +118,7 @@ class RequestNotificationsRepository implements RequestNotificationsSource {
                 {
                   'susulan': 'absen_susulan',
                   'pembatalan': 'pembatalan_pulang',
+                  'wfh': 'wfh',
                 }[row['jenis']] ??
                 'izin',
             status: row['status'] as String,

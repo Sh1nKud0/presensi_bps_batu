@@ -14,7 +14,7 @@ export function createNotifications(database) {
         AND ($2::date IS NULL OR (n.created_at AT TIME ZONE 'Asia/Jakarta')::date = $2::date)
         AND ($3::boolean = false OR n.read_at IS NULL)
         ORDER BY n.created_at DESC, n.id LIMIT $4 OFFSET $5`, [user.id, day, input.unread === 'true', page.limit, page.offset])).rows.map(row => {
-        const kind = { izin: 'izin/sakit', susulan: 'absen susulan', pembatalan: 'pembatalan pulang' }[row.jenis];
+        const kind = { izin: 'izin/sakit', susulan: 'absen susulan', pembatalan: 'pembatalan pulang', wfh: 'WFH' }[row.jenis];
         return { ...row, title: row.status === 'menunggu' ? `${row.nama_lengkap} mengajukan ${kind}` : `Pengajuan ${kind} ${row.status}` };
       });
       const unread = (await database.query(`SELECT count(*)::int AS count FROM presensi.notifications

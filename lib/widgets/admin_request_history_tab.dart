@@ -132,6 +132,7 @@ class _AdminRequestHistoryTabState extends State<AdminRequestHistoryTab>
                 'izin': 'Izin',
                 'sakit': 'Sakit',
                 'susulan': 'Susulan',
+                'wfh': 'WFH',
               }.entries)
                 ChoiceChip(
                   label: Text(entry.value),
@@ -232,7 +233,11 @@ class _HistoryCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              '${item.kind == 'susulan' ? 'Tanggal susulan' : 'Tanggal izin/sakit'}: ${historyDate(item.start)}${item.start == item.end ? '' : ' - ${historyDate(item.end)}'}',
+              '${item.kind == 'susulan'
+                  ? 'Tanggal susulan'
+                  : item.kind == 'wfh'
+                  ? 'Tanggal WFH'
+                  : 'Tanggal izin/sakit'}: ${historyDate(item.start)}${item.start == item.end ? '' : ' - ${historyDate(item.end)}'}',
             ),
             Text('Diajukan: ${historyTime(row['created_at'])}'),
             Text('Diproses: ${historyTime(row['diproses_at'])}'),

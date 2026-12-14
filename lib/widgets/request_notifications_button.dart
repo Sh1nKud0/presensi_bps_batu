@@ -11,6 +11,7 @@ import '../pages/admin_dashboard_page.dart';
 import '../pages/izin_page.dart';
 import '../pages/tabs/absen_susulan_page.dart';
 import '../pages/pembatalan_pulang_page.dart';
+import '../pages/wfh_page.dart';
 import '../services/rekap_presensi.dart';
 import '../notification_service.dart';
 
@@ -429,12 +430,16 @@ class _RequestNotificationsButtonState extends State<RequestNotificationsButton>
     if (chosen == null || !mounted) return;
     final Widget page = widget.isAdmin
         ? AdminDashboardPage(
-            initialTab: chosen.table == 'izin'
+            initialTab: chosen.table == 'wfh'
+                ? 7
+                : chosen.table == 'izin'
                 ? 2
                 : chosen.table == 'pembatalan_pulang'
                 ? 5
                 : 3,
           )
+        : chosen.table == 'wfh'
+        ? const WfhPage()
         : chosen.table == 'pembatalan_pulang'
         ? const PembatalanPulangPage()
         : chosen.table == 'izin'

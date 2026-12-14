@@ -8,6 +8,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/theme_switch_tile.dart';
 import '../izin_page.dart';
 import 'absen_susulan_page.dart';
+import '../wfh_page.dart';
 import 'edit_profil_page.dart';
 import 'ganti_password_page.dart';
 
@@ -186,6 +187,13 @@ class _ProfilTabState extends State<ProfilTab> {
                     MaterialPageRoute(
                       builder: (context) => const AbsenSusulanPage(),
                     ),
+                  ),
+                ),
+                if (!_isAdmin) _menuItem(
+                  icon: Icons.home_work_outlined,
+                  label: 'WFH Hari Ini',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (context) => const WfhPage()),
                   ),
                 ),
                 _menuHeader('TAMPILAN'),

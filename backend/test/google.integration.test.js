@@ -140,7 +140,7 @@ test('migration 004 upgrades Google-only hashes without changing existing passwo
   await migrate(database, pathToFileURL(directory + sep));
   const regularHash = await hashPassword('existing-password');
   await database.query('INSERT INTO presensi.users(email,password_hash) VALUES ($1,$2),($3,NULL)', ['regular@example.test', regularHash, 'google-upgrade@example.test']);
-  assert.deepEqual(await migrate(database), ['004_google_password_compatibility.sql']);
+  assert.deepEqual(await migrate(database), ['004_google_password_compatibility.sql', '005_wfh.sql']);
   const rows = (await database.query('SELECT email,password_hash FROM presensi.users ORDER BY email')).rows;
   assert.equal(rows[0].password_hash, GOOGLE_PASSWORD_UNSET);
   assert.equal(rows[1].password_hash, regularHash);

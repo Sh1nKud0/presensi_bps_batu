@@ -2,7 +2,7 @@ import { HttpError } from './errors.js';
 
 const DAY = 86400000;
 const office = { latitude: -7.8668, longitude: 112.5073, radius: 100 };
-const kinds = { izin: 'izin', susulan: 'absen_susulan' };
+const kinds = { izin: 'izin', susulan: 'absen_susulan', wfh: 'wfh' };
 
 function fields(input, allowed) {
   if (Object.keys(input).some(key => !allowed.includes(key))) throw new HttpError(400, 'Ada kolom yang tidak diizinkan.');
@@ -77,7 +77,7 @@ function location(input, clock) {
   }
   if (input.is_mocked != null && typeof input.is_mocked !== 'boolean') throw new HttpError(400, 'Penanda lokasi tiruan tidak valid.');
   if (input.is_mocked === true) throw new HttpError(400, 'Lokasi tiruan tidak dapat digunakan.');
-  if (input.accuracy > 50) throw new HttpError(400, 'Akurasi GPS belum cukup. Ambil ulang lokasi.');
+  if (input.accuracy > 170) throw new HttpError(400, 'Akurasi GPS harus maksimal 170 meter. Ambil ulang lokasi.');
   if (typeof input.captured_at !== 'string' || !/(Z|[+-]\d{2}:\d{2})$/.test(input.captured_at)) {
     throw new HttpError(400, 'Waktu pengambilan lokasi harus menyertakan zona waktu.');
   }
@@ -121,7 +121,11 @@ export async function noRequests(client, userId, start, end, exclude = {}) {
     AND tanggal BETWEEN $2::date AND $3::date AND status_persetujuan IN ('menunggu', 'disetujui')
     AND ($4::uuid IS NULL OR id <> $4::uuid) LIMIT 1`,
   [userId, start, end, exclude.kind === 'susulan' ? exclude.id : null])).rows;
-  if (leave.length || correction.length) throw new HttpError(409, 'Tanggal tersebut sudah memiliki pengajuan aktif.');
+  const remote = (await client.query(`SELECT 1 FROM presensi.wfh WHERE user_id = $1
+    AND tanggal BETWEEN $2::date AND $3::date AND status_persetujuan IN ('menunggu', 'disetujui')
+    AND ($4::uuid IS NULL OR id <> $4::uuid) LIMIT 1`,
+  [userId, start, end, exclude.kind === 'wfh' ? exclude.id : null])).rows;
+  if (leave.length || correction.length || remote.length) throw new HttpError(409, 'Tanggal tersebut sudah memiliki pengajuan aktif.');
 }
 async function holiday(client, day) {
   const weekday = new Date(day).getUTCDay();
@@ -153,7 +157,7 @@ export function createAttendance(database) {
       let requestBlock = null;
       try { await noRequests(database, user.id, clock.day, clock.day); }
       catch (error) { if (!(error instanceof HttpError)) throw error; requestBlock = error.message; }
-      const blocked = dayOff || requestBlock || (attendance?.jam_pulang ? 'Presensi hari ini sudah selesai.'
+      const blocked = dayOff || (attendance?.mode === 'wfh' ? 'Anda tercatat hadir WFH hari ini.' : null) || requestBlock || (attendance?.jam_pulang ? 'Presensi hari ini sudah selesai.'
         : attendance && (!attendance.jam_masuk || !['hadir', 'terlambat'].includes(attendance.status)) ? 'Data presensi hari ini sudah tercatat.' : null);
       return { tanggal: clock.day, waktu_server: clock.instant, attendance,
         hari_libur: dayOff, block_reason: blocked, request_block_reason: requestBlock, can_check_in: !blocked && !attendance,
@@ -204,11 +208,12 @@ export function createAttendance(database) {
 
     async submit(user, kind, input) {
       const target = table(kind);
-      fields(input, kind === 'izin' ? ['tanggal_mulai', 'tanggal_selesai', 'jenis', 'keterangan', 'bukti_url', 'bukti_id']
+      // WFH selalu untuk hari ini menurut jam server, sehingga tidak menerima tanggal dari klien.
+      fields(input, kind === 'wfh' ? ['keterangan'] : kind === 'izin' ? ['tanggal_mulai', 'tanggal_selesai', 'jenis', 'keterangan', 'bukti_url', 'bukti_id']
         : ['tanggal', 'jam_masuk_diajukan', 'jam_pulang_diajukan', 'jenis_alasan', 'keterangan', 'bukti_url', 'bukti_id']);
-      const start = date(kind === 'izin' ? input.tanggal_mulai : input.tanggal);
-      const end = kind === 'izin' ? date(input.tanggal_selesai) : start;
-      range(start, end, 98);
+      let start = kind === 'wfh' ? null : date(kind === 'izin' ? input.tanggal_mulai : input.tanggal);
+      let end = kind === 'izin' ? date(input.tanggal_selesai) : start;
+      if (kind !== 'wfh') range(start, end, 98);
       const description = text(input.keterangan, 'Keterangan');
       const proof = evidence(input.bukti_url);
       const proofId = input.bukti_id == null ? null : uuid(input.bukti_id);
@@ -224,7 +229,10 @@ export function createAttendance(database) {
         if (proofId && !(await client.query('SELECT 1 FROM presensi.files WHERE id = $1 AND user_id = $2', [proofId, user.id])).rows.length) {
           throw new HttpError(404, 'Bukti milik Anda tidak ditemukan.');
         }
-        if (kind === 'izin' ? start < shift(clock.day, -7) || end > shift(clock.day, 90)
+        if (kind === 'wfh') {
+          start = end = clock.day;
+          if (await holiday(client, start)) throw new HttpError(409, 'Hari ini libur, WFH tidak perlu diajukan.');
+        } else if (kind === 'izin' ? start < shift(clock.day, -7) || end > shift(clock.day, 90)
           : start < shift(clock.day, -14) || start > clock.day) throw new HttpError(400, 'Tanggal pengajuan berada di luar batas yang diizinkan.');
         if (kind === 'susulan') {
           if (await holiday(client, start)) throw new HttpError(409, 'Tanggal susulan adalah hari libur.');
@@ -234,7 +242,10 @@ export function createAttendance(database) {
         }
         await noAttendance(client, user.id, start, end);
         await noRequests(client, user.id, start, end);
-        const row = kind === 'izin'
+        const row = kind === 'wfh'
+          ? (await client.query(`INSERT INTO presensi.wfh (user_id, tanggal, keterangan)
+              VALUES ($1, $2, $3) RETURNING *`, [user.id, start, description])).rows[0]
+          : kind === 'izin'
           ? (await client.query(`INSERT INTO presensi.${target}
               (user_id, tanggal_mulai, tanggal_selesai, jenis, keterangan, bukti_url, bukti_id)
               VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`, [user.id, start, end, input.jenis, description, proof, proofId])).rows[0]
@@ -276,6 +287,12 @@ export function createAttendance(database) {
         if (input.setujui) {
           await noAttendance(client, row.user_id, row.start, row.finish);
           await noRequests(client, row.user_id, row.start, row.finish, { kind, id });
+          if (kind === 'wfh') {
+            if (await holiday(client, row.start)) throw new HttpError(409, 'Tanggal WFH adalah hari libur.');
+            // Tanpa jam masuk/pulang: kehadiran WFH berasal dari persetujuan, bukan presensi GPS.
+            await client.query(`INSERT INTO presensi.absensi(user_id, tanggal, status, mode)
+              VALUES ($1, $2, 'hadir', 'wfh')`, [row.user_id, row.start]);
+          }
           if (kind === 'susulan') {
             if (await holiday(client, row.start)) throw new HttpError(409, 'Tanggal susulan adalah hari libur.');
             const entry = submittedInstant(row.start, row.jam_masuk_diajukan);

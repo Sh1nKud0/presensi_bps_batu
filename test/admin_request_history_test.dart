@@ -58,6 +58,9 @@ void main() {
           );
         }
         final status = request.url.queryParameters['status'] ?? 'menunggu';
+        if (request.url.path.endsWith('/wfh')) {
+          return http.Response('{"requests":[]}', 200);
+        }
         final kind = request.url.path.endsWith('/izin') ? 'izin' : 'susulan';
         final rows = status == 'menunggu'
             ? []

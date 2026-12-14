@@ -16,6 +16,7 @@ function period(input) {
 function wib(instant) { return new Date(new Date(instant).getTime() + 7 * 3600000); }
 function hour(instant) { return instant == null ? '-' : wib(instant).toISOString().slice(11, 16); }
 function status(row) {
+  if (row.mode === 'wfh') return 'WFH';
   if (['dispensasi', 'dinas_luar'].includes(row.status)) return 'Dispensasi';
   if (row.jam_masuk != null) {
     const local = wib(row.jam_masuk);
@@ -49,7 +50,7 @@ export function buildReport({ month, year, profiles, attendance, leaves, holiday
       const holiday = holidayMap.get(day);
       const future = day > today;
       const counted = !weekend && holiday === undefined && !future;
-      const meaningful = row && (row.jam_masuk != null || ['dispensasi', 'dinas_luar', 'izin', 'sakit', 'alpha'].includes(row.status));
+      const meaningful = row && (row.jam_masuk != null || row.mode === 'wfh' || ['dispensasi', 'dinas_luar', 'izin', 'sakit', 'alpha'].includes(row.status));
       const label = meaningful ? status(row) : leaveMap.get(`${profile.id}/${day}`)
         ?? (row ? 'Tidak lengkap' : weekend || holiday !== undefined ? 'Libur'
           : future ? 'Belum berlangsung' : day === today ? 'Belum tercatat' : 'Tanpa catatan');
@@ -59,9 +60,9 @@ export function buildReport({ month, year, profiles, attendance, leaves, holiday
       days.push({ tanggal: day, status: label, jam_masuk: hour(row?.jam_masuk), jam_pulang: hour(row?.jam_pulang), dihitung: counted, catatan: notes });
     }
     const count = label => days.filter(day => day.dihitung && day.status === label).length;
-    const counts = { tepat_waktu: count('Hadir'), terlambat: count('Terlambat'), izin: count('Izin'), sakit: count('Sakit'),
+    const counts = { tepat_waktu: count('Hadir'), terlambat: count('Terlambat'), wfh: count('WFH'), izin: count('Izin'), sakit: count('Sakit'),
       dispensasi: count('Dispensasi'), alpha: count('Alpha'), tanpa_catatan: count('Tanpa catatan'), tidak_lengkap: count('Tidak lengkap') };
-    counts.hadir = counts.tepat_waktu + counts.terlambat;
+    counts.hadir = counts.tepat_waktu + counts.terlambat + counts.wfh;
     counts.total = counts.hadir + counts.izin + counts.sakit + counts.dispensasi;
     return { profile, counts, days };
   });
@@ -115,15 +116,15 @@ export async function reportWorkbook(report) {
   workbook.created = new Date(report.generated_at);
   const meta = `Periode ${String(report.month).padStart(2, '0')}/${report.year} | Dibuat ${wib(report.generated_at).toISOString().slice(0, 19).replace('T', ' ')} WIB`;
   const summary = sheet(workbook, 'Ringkasan', 'REKAP PRESENSI PESERTA MAGANG', meta,
-    ['No', 'Nama', 'Asal instansi', 'Hadir tepat waktu', 'Terlambat', 'Total hadir', 'Izin', 'Sakit', 'Dispensasi', 'Alpha', 'Tanpa catatan', 'Tidak lengkap', 'Total tercatat'],
-    [6, 30, 30, 14, 12, 12, 10, 10, 14, 10, 14, 14, 14]);
+    ['No', 'Nama', 'Asal instansi', 'Hadir tepat waktu', 'Terlambat', 'WFH', 'Total hadir', 'Izin', 'Sakit', 'Dispensasi', 'Alpha', 'Tanpa catatan', 'Tidak lengkap', 'Total tercatat'],
+    [6, 30, 30, 14, 12, 10, 12, 10, 10, 14, 10, 14, 14, 14]);
   const detail = sheet(workbook, 'Detail harian', 'DETAIL PRESENSI HARIAN', meta,
     ['Nama', 'Tanggal', 'Status', 'Jam masuk WIB', 'Jam pulang WIB', 'Dihitung', 'Catatan'], [30, 14, 22, 16, 16, 12, 70]);
   report.participants.forEach((person, index) => {
     const c = person.counts;
     // String dari pengguna selalu cell string, tidak pernah dimasukkan sebagai formula.
     summary.addRow([index + 1, person.profile.nama_lengkap, person.profile.asal_instansi ?? '-', c.tepat_waktu, c.terlambat,
-      c.hadir, c.izin, c.sakit, c.dispensasi, c.alpha, c.tanpa_catatan, c.tidak_lengkap, c.total]);
+      c.wfh, c.hadir, c.izin, c.sakit, c.dispensasi, c.alpha, c.tanpa_catatan, c.tidak_lengkap, c.total]);
     for (const day of person.days) detail.addRow([person.profile.nama_lengkap, day.tanggal, day.status, day.jam_masuk, day.jam_pulang, day.dihitung ? 'Ya' : 'Tidak', day.catatan]);
   });
   finalize(summary); finalize(detail);
@@ -132,7 +133,7 @@ export async function reportWorkbook(report) {
   info.addRows([
     ['Aturan perhitungan', 'Keterangan'],
     ['Zona waktu', 'Seluruh tanggal/jam kantor memakai WIB.'],
-    ['Total hadir', 'Hadir tepat waktu + terlambat. Keterlambatan tidak dihitung dua kali.'],
+    ['Total hadir', 'Hadir tepat waktu + terlambat + WFH disetujui. Keterlambatan tidak dihitung dua kali.'],
     ['Total tercatat', 'Total hadir + izin + sakit + dispensasi.'],
     ['Hari tidak dihitung', 'Akhir pekan, hari libur dan tanggal mendatang tetap ditampilkan, tetapi tidak masuk total.'],
     ['Tanpa catatan', 'Tanggal kerja yang sudah lewat tanpa presensi/izin disetujui. Tidak otomatis dianggap alpha.'],

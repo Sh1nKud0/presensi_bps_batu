@@ -55,11 +55,17 @@ Map<String, AdminDailyStatus> adminDailyStatuses({
       );
       continue;
     }
-    if (row['jam_masuk'] == null && result.containsKey(row['user_id'])) {
+    if (row['jam_masuk'] == null &&
+        row['mode'] != 'wfh' &&
+        result.containsKey(row['user_id'])) {
       continue;
     }
     result[row['user_id'] as String] = AdminDailyStatus(
-      row['jam_masuk'] != null ? 'Sudah presensi' : 'Presensi tercatat',
+      row['mode'] == 'wfh'
+          ? 'Hadir (WFH)'
+          : row['jam_masuk'] != null
+          ? 'Sudah presensi'
+          : 'Presensi tercatat',
       attendance: row,
     );
   }

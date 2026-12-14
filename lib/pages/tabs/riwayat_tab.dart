@@ -123,6 +123,7 @@ class _RiwayatTabState extends State<RiwayatTab> {
     if (_dataAbsensiPerTanggal.containsKey(tanggal)) {
       final a = _dataAbsensiPerTanggal[tanggal]!;
       if (a['status'] == 'dispensasi') return _StatusHari.dinasLuar;
+      if (a['mode'] == 'wfh') return _StatusHari.hadir;
       if (a['jam_masuk'] != null) {
         final jamMasuk = DateTime.parse(a['jam_masuk'].toString()).toLocal();
         if (jamMasuk.hour > 7 || (jamMasuk.hour == 7 && jamMasuk.minute > 30)) {
@@ -489,7 +490,8 @@ class _RiwayatTabState extends State<RiwayatTab> {
 
     if (tipe == 'absensi') {
       final isDinasLuar = data['status'] == 'dispensasi';
-      final belumAbsen = data['jam_pulang'] == null;
+      final isWfh = data['mode'] == 'wfh';
+      final belumAbsen = !isWfh && data['jam_pulang'] == null;
       final jamMasuk = data['jam_masuk'] != null ? DateTime.parse(data['jam_masuk'].toString()).toLocal() : null;
       bool terlambat = false;
       int menitTerlambat = 0;
@@ -542,7 +544,9 @@ class _RiwayatTabState extends State<RiwayatTab> {
                             ? 'Dispensasi'
                             : terlambat
                                 ? 'Terlambat'
-                                : 'Tepat Waktu',
+                                : isWfh
+                                    ? 'WFH'
+                                    : 'Tepat Waktu',
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,

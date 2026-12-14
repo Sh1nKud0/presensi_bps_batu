@@ -98,6 +98,7 @@ Uint8List buatExcelRekap(RekapPresensi rekap) {
     'Tidak lengkap',
     'Tanpa catatan',
     'Total hari tercatat*',
+    'WFH (bagian hadir)',
   ];
   banner(ringkasan, headers.length - 1, 'REKAP PRESENSI');
   for (var c = 0; c < headers.length; c++) {
@@ -122,6 +123,7 @@ Uint8List buatExcelRekap(RekapPresensi rekap) {
       p.jumlah('Tidak lengkap'),
       p.jumlah('Tanpa catatan'),
       p.total,
+      p.jumlah('WFH'),
     ];
     for (var c = 0; c < values.length; c++) {
       tulis(ringkasan, i + 4, c, values[c]);
@@ -179,7 +181,7 @@ Uint8List buatExcelRekap(RekapPresensi rekap) {
       final warna = !h.dihitung
           ? '#E7E6E6'
           : switch (h.status) {
-              'Hadir' => '#E2F0D9',
+              'Hadir' || 'WFH' => '#E2F0D9',
               'Terlambat' => '#FFF2CC',
               'Izin' || 'Sakit' => '#E4DFEC',
               'Dispensasi' => '#DDEBF7',

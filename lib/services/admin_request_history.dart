@@ -10,7 +10,7 @@ class AdminRequestHistoryItem {
       record['nama_lengkap'] ??
       'Peserta';
   String get label =>
-      {'izin': 'Izin', 'sakit': 'Sakit', 'susulan': 'Absen Susulan'}[kind]!;
+      {'izin': 'Izin', 'sakit': 'Sakit', 'susulan': 'Absen Susulan', 'wfh': 'WFH'}[kind]!;
   String get status => record['status_persetujuan'] as String;
   String get statusLabel =>
       {
@@ -70,6 +70,7 @@ class AdminRequestHistoryRepository implements AdminRequestHistorySource {
     final results = await Future.wait([
       data.requests('izin', admin: true),
       data.requests('susulan', admin: true),
+      data.requests('wfh', admin: true),
     ]);
     return [
       for (final row in results[0])
@@ -78,6 +79,7 @@ class AdminRequestHistoryRepository implements AdminRequestHistorySource {
           row,
         ),
       for (final row in results[1]) AdminRequestHistoryItem('susulan', row),
+      for (final row in results[2]) AdminRequestHistoryItem('wfh', row),
     ]..sort((a, b) {
       final order = b.created.compareTo(a.created);
       return order != 0

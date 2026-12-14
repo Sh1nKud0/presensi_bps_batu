@@ -1,6 +1,7 @@
 import '../../widgets/adaptive_tiles.dart';
 import '../../widgets/glass_surface.dart';
 import '../pembatalan_pulang_page.dart';
+import '../wfh_page.dart';
 import '../../services/checkout_cancellation.dart';
 import 'package:flutter/material.dart';
 import '../../main.dart';
@@ -250,6 +251,15 @@ class _BerandaTabState extends State<BerandaTab> with WidgetsBindingObserver {
             const SizedBox(height: 12),
             Text(blocked, style: TextStyle(color: context.appColors.onSurfaceVariant)),
           ],
+          if (!_loading && _daily != null && blocked == null && !sudahMasuk)
+            OutlinedButton.icon(
+              onPressed: () async {
+                await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WfhPage()));
+                if (mounted) await _muatData();
+              },
+              icon: const Icon(Icons.home_work_outlined),
+              label: const Text('Ajukan WFH Hari Ini'),
+            ),
           if (canCancelCheckout(_absensiHariIni, hasActiveRequest: _daily?.requestBlockReason != null))
             OutlinedButton.icon(
               onPressed: () async {
